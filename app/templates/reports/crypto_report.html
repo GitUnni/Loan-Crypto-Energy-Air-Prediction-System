@@ -1,0 +1,566 @@
+{% extends "base.html" %}
+{% block title %}Cryptocurrency Reports{% endblock %}
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <h2 class="mb-4">Cryptocurrency Prediction Reports</h2>
+            
+            <!-- Summary Cards -->
+            <div class="row mb-4">
+                <div class="col-md-4">
+                    <div class="card bg-success text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h6 class="card-title">Total Predictions</h6>
+                                    <h3 class="mb-0">{{ report_data.totalPredictions|default(0) }}</h3>
+                                </div>
+                                <div class="align-self-center">
+                                    <i class="fab fa-bitcoin fa-2x"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card bg-warning text-dark">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h6 class="card-title">Avg Price Change</h6>
+                                    <h3 class="mb-0">{{ report_data.avgPriceChange|default(0) }}%</h3>
+                                </div>
+                                <div class="align-self-center">
+                                    <i class="fas fa-chart-line fa-2x"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card bg-primary text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h6 class="card-title">Most Predicted</h6>
+                                    <h3 class="mb-0">{{ report_data.mostPredicted|default('N/A') }}</h3>
+                                </div>
+                                <div class="align-self-center">
+                                    <i class="fas fa-star fa-2x"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Section -->
+            <div class="row mb-4">
+                <div class="col-md-8">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5 class="card-title mb-0">Price Prediction Trends</h5>
+                            <select class="form-select form-select-sm" style="width: auto;" id="cryptoSelector">
+                                {% if report_data.distribution %}
+                                    {% for crypto in report_data.distribution.keys() %}
+                                    <option value="{{ crypto }}">{{ crypto }}</option>
+                                    {% endfor %}
+                                {% else %}
+                                    <option value="">No data available</option>
+                                {% endif %}
+                            </select>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="priceTrendChart" width="400" height="200"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">Cryptocurrency Distribution</h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="cryptoDistributionChart" width="400" height="200"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Predictions -->
+            <div class="row mb-4">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">Recent Predictions</h5>
+                        </div>
+                        <div class="card-body">
+                            {% if report_data.recentPredictions %}
+                            <div class="table-responsive">
+                                <table class="table table-striped">
+                                    <thead>
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Target Date</th>
+                                            <th>Cryptocurrency</th>
+                                            <th>Current Price</th>
+                                            <th>Predicted Price</th>
+                                            <th>Change %</th>
+                                            <!-- <th>Status</th> -->
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for prediction in report_data.recentPredictions %}
+                                        <tr>
+                                            <td>{{ prediction.date | datetimeformat('%d %B %Y') }}</td>
+                                            <td>{{ prediction.target_date | datetimeformat('%d %B %Y') }}</td>  
+                                            <td><strong>{{ prediction.crypto }}</strong></td>
+                                            <td>&#8377;{{ prediction.current|replace('₹','')|replace(',','')|float|round(2)|format_number }}</td>
+                                            <td>&#8377;{{ prediction.predicted|replace('₹','')|replace(',','')|float|round(2)|format_number }}</td>
+                                            <td class="{% if prediction.change.startswith('+') %}text-success{% else %}text-danger{% endif %}">
+                                                {{ prediction.change }}
+                                            </td>
+                                            
+                                            <td>
+                                                <a href="{{ url_for('view_crypto_prediction', prediction_id=prediction.id) }}"
+                                                class="btn btn-outline-primary btn-sm">
+                                                View
+                                                </a>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            {% else %}
+                            <div class="text-center py-4">
+                                <i class="fas fa-chart-line fa-3x text-muted mb-3"></i>
+                                <h5 class="text-muted">No Predictions Yet</h5>
+                                <p class="text-muted">Start making cryptocurrency predictions to see your reports here.</p>
+                                <a href="{{ url_for('predict_crypto') }}" class="btn btn-primary">
+                                    <i class="fas fa-plus"></i> Make Your First Prediction
+                                </a>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Export Options -->
+            <!-- <div class="row">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">Export Options</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="btn-group" role="group">
+                                <button type="button" class="btn btn-outline-primary" onclick="exportCryptoToPDF()">
+                                    <i class="fas fa-file-pdf"></i> Export to PDF
+                                </button>
+                                <button type="button" class="btn btn-outline-success" onclick="exportCryptoToExcel()">
+                                    <i class="fas fa-file-excel"></i> Export to Excel
+                                </button>
+                                <button type="button" class="btn btn-outline-info" onclick="printCryptoReport()">
+                                    <i class="fas fa-print"></i> Print Report
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div> -->
+        </div>
+    </div>
+</div>
+
+<!-- Chart.js with adapter for time handling -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+
+<!-- Pass data from Flask to JavaScript -->
+<script type="application/json" id="report-data">
+{{ {
+    'totalPredictions': report_data.totalPredictions|default(0),
+    'avgPriceChange': report_data.avgPriceChange|default(0),
+    'mostPredicted': report_data.mostPredicted|default('N/A'),
+    'distribution': report_data.distribution|default({}),
+    'priceTrends': report_data.priceTrends|default({'labels': [], 'predicted': [], 'actual': []}),
+    'allPriceTrends': report_data.allPriceTrends|default({}),
+    'recentPredictions': report_data.recentPredictions|default([])
+}|tojson }}
+</script>
+
+<script>
+    let reportData;
+    let priceTrendChart;
+
+    // Wait for Chart.js to load
+    document.addEventListener('DOMContentLoaded', function() {
+        // Check if Chart is available
+        if (typeof Chart === 'undefined') {
+            console.error('Chart.js is not loaded');
+            showNoDataMessage();
+            return;
+        }
+
+        // Indian number formatting function
+        function formatIndianNumber(value) {
+            if (value === null || value === undefined || isNaN(value)) {
+                return '0';
+            }
+            
+            const num = Math.abs(value);
+            const strNum = Math.round(num).toString();
+            const length = strNum.length;
+            
+            if (length <= 3) {
+                return (value < 0 ? '-' : '') + strNum;
+            }
+            
+            let result = strNum.slice(-3);
+            for (let i = length - 3; i > 0; i -= 2) {
+                if (i >= 2) {
+                    result = strNum.slice(i - 2, i) + ',' + result;
+                } else {
+                    result = strNum.slice(0, i) + ',' + result;
+                }
+            }
+            
+            return (value < 0 ? '-' : '') + result;
+        }
+
+        // Date formatting function
+        function formatReadableDate(dateStr) {
+            if (!dateStr) return dateStr;
+            
+            const date = new Date(dateStr);
+            if (isNaN(date.getTime())) return dateStr;
+            
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+                           'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            
+            return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
+        }
+
+        // Normalize date to YYYY-MM-DD format for consistent comparison
+        function normalizeDate(dateStr) {
+            if (!dateStr) return null;
+            const date = new Date(dateStr);
+            if (isNaN(date.getTime())) return null;
+            return date.toISOString().split('T')[0];
+        }
+
+        try {
+            reportData = JSON.parse(document.getElementById('report-data').textContent);
+            console.log('Report data loaded:', reportData);
+        } catch (error) {
+            console.error('Error parsing report data:', error);
+            reportData = {
+                totalPredictions: 0,
+                avgPriceChange: 0,
+                mostPredicted: 'N/A',
+                distribution: {},
+                priceTrends: {labels: [], predicted: [], actual: []},
+                allPriceTrends: {},
+                recentPredictions: []
+            };
+        }
+
+        if (reportData.totalPredictions > 0) {
+            initializeCharts();
+        } else {
+            showNoDataMessage();
+        }
+
+        function initializeCharts() {
+            try {
+                const priceTrendCtx = document.getElementById('priceTrendChart').getContext('2d');
+                const selector = document.getElementById('cryptoSelector');
+
+                function buildDataset(trend) {
+                    const actualData = [];
+                    const predictedData = [];
+                    const dateToActualPrice = new Map();
+                    const dateToReadableDate = new Map();
+
+                    // Process actual prices first and build date map
+                    if (trend.labels && trend.actual) {
+                        trend.labels.forEach((label, index) => {
+                            if (trend.actual[index] !== null && trend.actual[index] !== undefined) {
+                                const normalizedDate = normalizeDate(label);
+                                const readableDate = formatReadableDate(label);
+                                
+                                if (normalizedDate) {
+                                    dateToActualPrice.set(normalizedDate, trend.actual[index]);
+                                    dateToReadableDate.set(normalizedDate, readableDate);
+                                    
+                                    actualData.push({
+                                        x: readableDate,
+                                        y: trend.actual[index],
+                                        originalDate: normalizedDate
+                                    });
+                                }
+                            }
+                        });
+                    }
+
+                    // Process predicted prices for current crypto
+                    const currentSymbol = selector.value || Object.keys(reportData.allPriceTrends || {})[0];
+                    const relevantPredictions = reportData.recentPredictions.filter(pred => 
+                        pred.crypto === currentSymbol
+                    );
+
+                    console.log('Current symbol:', currentSymbol);
+                    console.log('Relevant predictions:', relevantPredictions);
+
+                    relevantPredictions.forEach((pred, index) => {
+                        if (pred.target_date && pred.predicted) {
+                            const predPrice = parseFloat(pred.predicted.replace('₹', '').replace(/,/g, ''));
+                            const normalizedTargetDate = normalizeDate(pred.target_date);
+                            const readableTargetDate = formatReadableDate(pred.target_date);
+                            
+                            if (!isNaN(predPrice) && normalizedTargetDate) {
+                                dateToReadableDate.set(normalizedTargetDate, readableTargetDate);
+                                
+                                predictedData.push({
+                                    x: readableTargetDate,
+                                    y: predPrice,
+                                    targetDate: pred.target_date,
+                                    originalDate: normalizedTargetDate
+                                });
+                            }
+                        }
+                    });
+
+                    // Create sorted labels for x-axis from all unique dates
+                    const allDates = Array.from(dateToReadableDate.keys()).sort();
+                    const sortedReadableDates = allDates.map(date => dateToReadableDate.get(date));
+
+                    console.log('All dates:', allDates);
+                    console.log('Actual data points:', actualData.length);
+                    console.log('Predicted data points:', predictedData.length);
+
+                    return {
+                        labels: sortedReadableDates,
+                        datasets: [{
+                            label: 'Actual Price',
+                            data: actualData,
+                            borderColor: '#28a745',
+                            backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                            tension: 0.4,
+                            fill: false,
+                            pointRadius: 3,
+                            pointHoverRadius: 6
+                        }, {
+                            label: 'Predicted Price',
+                            data: predictedData,
+                            borderColor: '#007bff',
+                            backgroundColor: '#007bff',
+                            pointRadius: 3,
+                            pointHoverRadius: 6,
+                            showLine: false,
+                            pointStyle: 'circle'
+                        }]
+                    };
+                }
+
+                // Initialize chart
+                priceTrendChart = new Chart(priceTrendCtx, {
+                    type: 'line',
+                    data: buildDataset(reportData.priceTrends),
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: {
+                            mode: 'point',
+                            intersect: false,
+                        },
+                        scales: {
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'Date'
+                                },
+                                ticks: {
+                                    maxRotation: 45,
+                                    minRotation: 45,
+                                    maxTicksLimit: 10 // Limit number of x-axis labels for readability
+                                }
+                            },
+                            y: {
+                                beginAtZero: false,
+                                title: {
+                                    display: true,
+                                    text: 'Price (INR)'
+                                },
+                                ticks: {
+                                    callback: function(value) {
+                                        return '₹' + formatIndianNumber(value);
+                                    }
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'top'
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    title: function(context) {
+                                        const dataPoint = context[0];
+                                        if (dataPoint.datasetIndex === 1) { // Predicted dataset
+                                            const raw = dataPoint.raw;
+                                            if (raw && raw.targetDate) {
+                                                return 'Target Date: ' + formatReadableDate(raw.targetDate);
+                                            }
+                                        }
+                                        // For actual prices, show the date from x-axis
+                                        return 'Date: ' + dataPoint.label;
+                                    },
+                                    label: function(context) {
+                                        const label = context.dataset.label || '';
+                                        const value = '₹' + formatIndianNumber(context.parsed.y);
+                                        return `${label}: ${value}`;
+                                    },
+                                    afterLabel: function(context) {
+                                        const dataPoint = context.raw;
+                                        if (context.datasetIndex === 1 && dataPoint && dataPoint.originalDate) {
+                                            return `Prediction made for: ${dataPoint.originalDate}`;
+                                        }
+                                        return '';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+
+                // Update chart when symbol changes
+                selector.addEventListener('change', function() {
+                    const sym = selector.value;
+                    const trend = (reportData.allPriceTrends && reportData.allPriceTrends[sym]) 
+                                  ? reportData.allPriceTrends[sym]
+                                  : {labels: [], predicted: [], actual: []};
+                    
+                    const newData = buildDataset(trend);
+                    priceTrendChart.data = newData;
+                    priceTrendChart.update('active');
+                });
+
+                // Distribution pie chart
+                const distributionCtx = document.getElementById('cryptoDistributionChart').getContext('2d');
+                const distribution = reportData.distribution || {};
+                const distributionLabels = Object.keys(distribution);
+                const distributionValues = Object.values(distribution);
+
+                if (distributionLabels.length > 0) {
+                    new Chart(distributionCtx, {
+                        type: 'pie',
+                        data: {
+                            labels: distributionLabels,
+                            datasets: [{
+                                data: distributionValues,
+                                backgroundColor: [
+                                    '#f39c12', '#3498db', '#e74c3c', '#9b59b6', '#1abc9c',
+                                    '#34495e', '#f1c40f', '#e67e22', '#2ecc71', '#95a5a6'
+                                ]
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { 
+                                legend: { position: 'bottom' },
+                                tooltip: {
+                                    callbacks: {
+                                        label: function(context) {
+                                            const label = context.label || '';
+                                            const value = context.parsed;
+                                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                            const percentage = ((value / total) * 100).toFixed(1);
+                                            return `${label}: ${value} (${percentage}%)`;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    });
+                }
+            } catch (error) {
+                console.error('Error initializing charts:', error);
+                showNoDataMessage();
+            }
+        }
+
+        function showNoDataMessage() {
+            const priceTrendChart = document.getElementById('priceTrendChart');
+            const distributionChart = document.getElementById('cryptoDistributionChart');
+
+            if (priceTrendChart && priceTrendChart.parentElement) {
+                priceTrendChart.parentElement.innerHTML = 
+                    '<div class="text-center py-4"><p class="text-muted">No trend data available</p></div>';
+            }
+            if (distributionChart && distributionChart.parentElement) {
+                distributionChart.parentElement.innerHTML = 
+                    '<div class="text-center py-4"><p class="text-muted">No distribution data available</p></div>';
+            }
+        }
+
+        // Export functions
+        window.exportCryptoToPDF = function() {
+            alert('PDF export functionality to be implemented');
+        };
+
+        window.exportCryptoToExcel = function() {
+            alert('Excel export functionality to be implemented');
+        };
+
+        window.printCryptoReport = function() {
+            window.print();
+        };
+    });
+</script>
+
+<style>
+    .card {
+        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+        border: 1px solid rgba(0, 0, 0, 0.125);
+    }
+
+    .card-header {
+        background-color: #f8f9fa;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.125);
+    }
+
+    .table th {
+        border-top: none;
+        font-weight: 600;
+    }
+
+    .badge {
+        font-size: 0.75em;
+    }
+
+    .text-success {
+        color: #28a745 !important;
+    }
+
+    .text-danger {
+        color: #dc3545 !important;
+    }
+
+    .text-muted {
+        color: #6c757d !important;
+    }
+
+    @media print {
+        .btn-group {
+            display: none;
+        }
+    }
+</style>
+{% endblock %}

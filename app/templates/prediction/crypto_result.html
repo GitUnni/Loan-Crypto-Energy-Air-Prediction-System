@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cryptocurrency Price Prediction Results</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .result-card {
+            border-radius: 15px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        .price-card {
+            border-left: 5px solid #4CAF50;
+        }
+        .stats-card {
+            border-radius: 10px;
+            transition: transform 0.3s;
+        }
+        .stats-card:hover {
+            transform: translateY(-5px);
+        }
+        .positive-change { color: #4CAF50; }
+        .negative-change { color: #F44336; }
+    </style>
+</head>
+<body>
+<div class="container py-5">
+    <h1 class="mb-4 text-center">Cryptocurrency Price Prediction Results</h1>
+
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- Current Price and Stats -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card result-card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">{{ result.crypto_symbol }} - Current Statistics</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="card price-card mb-3">
+                                <div class="card-body">
+                                    <h5 class="card-title">Current Price</h5>
+                                    <h2 class="mb-0">&#8377;{{ result.current_price|round(2)|format_number }}</h2>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card mb-3 stats-card {% if result.change_24h > 0 %}bg-success{% else %}bg-danger{% endif %} bg-opacity-10">
+                                <div class="card-body">
+                                    <h5 class="card-title">24h Change</h5>
+                                    <h3 class="{% if result.change_24h > 0 %}positive-change{% else %}negative-change{% endif %}">
+                                        {{ result.change_24h|round(2) }}%
+                                    </h3>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="card mb-3 stats-card bg-info bg-opacity-10">
+                                <div class="card-body">
+                                    <h5 class="card-title">Market Cap</h5>
+                                    <h3>&#8377;{{ result.market_cap|round(0)|int|format_number }}</h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card mb-3 stats-card bg-warning bg-opacity-10">
+                                <div class="card-body">
+                                    <h5 class="card-title">24h Trading Volume</h5>
+                                    <h3>&#8377;{{ result.volume_24h|round(0)|int|format_number }}</h3>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Prediction Result -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card result-card">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0">Price Prediction</h4>
+                </div>
+                <div class="card-body text-center">
+                    <h5>
+                        {% if result.prediction_type == 'specific_date' %}
+                            Predicted Price for {{ result.target_date }}
+                        {% else %}
+                            {{ result.days_ahead }}-Day Price Prediction
+                        {% endif %}
+                    </h5>
+
+                    <!-- Main Predicted Price -->
+                    <h2 class="display-4">&#8377;{{ result.main_price|default(0)|round(2)|format_number }}</h2>
+
+                    {% set price_diff = result.main_price|default(0) - result.current_price|default(0) %}
+                    {% set price_percent = (price_diff / result.current_price|default(1)) * 100|default(0) %}
+
+                    <p class="lead {% if price_diff > 0 %}positive-change{% else %}negative-change{% endif %}">
+                        &#8377;{{ price_diff|round(2)|format_number }} ({{ price_percent|round(2) }}%)
+                        {% if price_diff > 0 %}increase{% else %}decrease{% endif %}
+                        from current price
+                    </p>
+
+                    <!-- Price Chart -->
+                    <div class="text-center">
+                        <img src="data:image/png;base64,{{ result.plot_data }}" class="img-fluid" alt="Price Prediction Chart">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Prediction Details -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card result-card">
+                <div class="card-header bg-info text-white">
+                    <h4 class="mb-0">Detailed Predictions</h4>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover">
+                            <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Predicted Price</th>
+                                <th>Change from Current</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {% for pred in result.predictions %}
+                                <tr>
+                                    <td>{{ pred.date }}</td>
+                                    <td>&#8377;{{ pred.predicted_price|default(0)|round(2)|format_number }}</td>
+                                    
+                                    {% set diff = pred.predicted_price - result.current_price %}
+                                    {% set diff_percent = (diff / result.current_price) * 100 %}
+                                    <td class="{% if diff > 0 %}positive-change{% else %}negative-change{% endif %}">
+                                        &#8377;{{ diff|round(2)|format_number }} ({{ diff_percent|round(2) }}%)
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Disclaimer -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card bg-light">
+                <div class="card-body">
+                    <h5 class="card-title">Disclaimer</h5>
+                    <p class="card-text">
+                        The predictions provided are based on historical data and AI algorithms.
+                        Cryptocurrency markets are highly volatile and unpredictable. These predictions
+                        should not be considered as financial advice. Always conduct your own research
+                        before making any investment decisions.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Buttons -->
+    <div class="row">
+        <div class="col text-center">
+            <a href="{{ url_for('predict_crypto') }}" class="btn btn-primary me-2">Make Another Prediction</a>
+            <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary">Back to Dashboard</a>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

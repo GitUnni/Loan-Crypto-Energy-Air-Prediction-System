@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Air Quality Monitoring{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Air Quality Monitoring</h2>
+    <form method="POST" action="{{ url_for('predict_air_quality') }}">
+        <div class="form-group mb-3">
+            <label for="city">Enter City Name:</label>
+            <input type="text" class="form-control" id="city" name="city" placeholder="Enter the location" required>
+        </div>
+        <button type="submit" class="btn btn-primary">Check Air Quality</button>
+    </form>
+</div>
+{% endblock %}

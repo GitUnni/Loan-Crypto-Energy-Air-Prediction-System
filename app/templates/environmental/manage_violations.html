@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Violations - Environmental Agency{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-tasks me-2"></i>Manage Environmental Violations</h2>
+        <a href="{{ url_for('environmental_reports') }}" class="btn btn-secondary">
+            <i class="fas fa-chart-bar me-2"></i>Back to Reports
+        </a>
+    </div>
+    
+    <!-- Filters -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="GET" class="row g-3">
+                <div class="col-md-4">
+                    <label for="status" class="form-label">Status</label>
+                    <select name="status" id="status" class="form-select">
+                        <option value="all" {% if current_filters.status == 'all' %}selected{% endif %}>All Status</option>
+                        <option value="reported" {% if current_filters.status == 'reported' %}selected{% endif %}>Reported</option>
+                        <option value="investigating" {% if current_filters.status == 'investigating' %}selected{% endif %}>Investigating</option>
+                        <option value="resolved" {% if current_filters.status == 'resolved' %}selected{% endif %}>Resolved</option>
+                        <option value="dismissed" {% if current_filters.status == 'dismissed' %}selected{% endif %}>Dismissed</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label for="type" class="form-label">Type</label>
+                    <select name="type" id="type" class="form-select">
+                        <option value="all" {% if current_filters.type == 'all' %}selected{% endif %}>All Types</option>
+                        <option value="air_quality" {% if current_filters.type == 'air_quality' %}selected{% endif %}>Air Quality</option>
+                        <option value="noise" {% if current_filters.type == 'noise' %}selected{% endif %}>Noise</option>
+                        <option value="water" {% if current_filters.type == 'water' %}selected{% endif %}>Water</option>
+                        <option value="waste" {% if current_filters.type == 'waste' %}selected{% endif %}>Waste</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label for="severity" class="form-label">Severity</label>
+                    <select name="severity" id="severity" class="form-select">
+                        <option value="all" {% if current_filters.severity == 'all' %}selected{% endif %}>All Severities</option>
+                        <option value="low" {% if current_filters.severity == 'low' %}selected{% endif %}>Low</option>
+                        <option value="medium" {% if current_filters.severity == 'medium' %}selected{% endif %}>Medium</option>
+                        <option value="high" {% if current_filters.severity == 'high' %}selected{% endif %}>High</option>
+                        <option value="critical" {% if current_filters.severity == 'critical' %}selected{% endif %}>Critical</option>
+                    </select>
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary">Apply Filters</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Violations List -->
+    <div class="row">
+        {% if violations %}
+            {% for violation in violations %}
+            <div class="col-12 mb-3">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-8">
+                                <h6>{{ violation.location }}</h6>
+                                <p class="mb-2">{{ violation.description }}</p>
+                                <small class="text-muted">
+                                    Reported by {{ violation.reporter.username }} on {{ violation.reported_at.strftime('%B %d, %Y') }}
+                                </small>
+                            </div>
+                            <div class="col-md-4">
+                                <form method="POST" action="{{ url_for('update_violation', violation_id=violation.id) }}">
+                                    <div class="mb-2">
+                                        <select name="status" class="form-select form-select-sm">
+                                            <option value="reported" {% if violation.status == 'reported' %}selected{% endif %}>Reported</option>
+                                            <option value="investigating" {% if violation.status == 'investigating' %}selected{% endif %}>Investigating</option>
+                                            <option value="resolved" {% if violation.status == 'resolved' %}selected{% endif %}>Resolved</option>
+                                            <option value="dismissed" {% if violation.status == 'dismissed' %}selected{% endif %}>Dismissed</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-2">
+                                        <textarea name="investigation_notes" class="form-control form-control-sm" rows="2" 
+                                                  placeholder="Investigation notes...">{{ violation.investigation_notes or '' }}</textarea>
+                                    </div>
+                                    <button type="submit" class="btn btn-sm btn-primary">Update</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="col-12">
+                <div class="text-center py-5">
+                    <i class="fas fa-clipboard-list fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">No violations found</h5>
+                    <p class="text-muted">No violations match your current filters.</p>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

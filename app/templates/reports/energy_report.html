@@ -1,0 +1,637 @@
+{% extends "base.html" %}
+{% block title %}Energy Consumption Reports{% endblock %}
+
+{% block styles %}
+{{ super() }}
+<style>
+    .card {
+        border-radius: 10px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        margin-bottom: 1.5rem;
+    }
+    .card-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 10px 10px 0 0 !important;
+    }
+    .summary-card {
+        transition: transform 0.2s;
+    }
+    .summary-card:hover {
+        transform: translateY(-5px);
+    }
+    .bg-primary-gradient {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+    .bg-success-gradient {
+        background: linear-gradient(135deg, #56ab2f 0%, #a8e6cf 100%);
+    }
+    .bg-warning-gradient {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    }
+    .bg-info-gradient {
+        background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    }
+    .icon-lg {
+        font-size: 2.5rem;
+    }
+    .table th {
+        background-color: #f8f9fa;
+        border-top: none;
+    }
+    .badge-building {
+        font-size: 0.8rem;
+        padding: 0.5rem 0.8rem;
+    }
+    .chart-container {
+        position: relative;
+        height: 400px;
+    }
+    .no-data-message {
+        text-align: center;
+        padding: 3rem;
+        color: #6c757d;
+    }
+    .stats-highlight {
+        font-size: 1.8rem;
+        font-weight: bold;
+    }
+    .chart-toggle {
+        margin-bottom: 10px;
+    }
+    .btn-chart-toggle {
+        margin-right: 5px;
+        font-size: 0.875rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-12">
+            <h2 class="mb-4">
+                <i class="fas fa-bolt text-warning"></i> Energy Consumption Analytics
+            </h2>
+            <p class="text-muted">Comprehensive analysis of your energy usage patterns and predictions</p>
+        </div>
+    </div>
+
+    {% if report_data.total_predictions > 0 %}
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card summary-card bg-primary-gradient text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h3 class="stats-highlight mb-1">{{ report_data.total_predictions }}</h3>
+                            <p class="mb-0">Total Predictions</p>
+                            <small class="opacity-75">Energy forecasts generated</small>
+                        </div>
+                        <div>
+                            <i class="fas fa-chart-line icon-lg opacity-75"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card summary-card bg-success-gradient text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h3 class="stats-highlight mb-1">{{ report_data.avg_monthly_consumption }} kWh</h3>
+                            <p class="mb-0">Avg Monthly Usage</p>
+                            <small class="opacity-75">{{ (report_data.avg_monthly_consumption * 2)|round(1) }} kWh bimonthly</small>
+                        </div>
+                        <div>
+                            <i class="fas fa-bolt icon-lg opacity-75"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card summary-card bg-warning-gradient text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h3 class="stats-highlight mb-1">₹{{ report_data.total_projected_cost|format_number }}</h3>
+                            <p class="mb-0">Total Projected Cost</p>
+                            <small class="opacity-75">Monthly estimates added</small>
+                        </div>
+                        <div>
+                            <i class="fas fa-rupee-sign icon-lg opacity-75"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card summary-card bg-info-gradient text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h3 class="stats-highlight mb-1">{{ report_data.building_type_distribution|length }}</h3>
+                            <p class="mb-0">Building Types</p>
+                            <small class="opacity-75">Analyzed different types</small>
+                        </div>
+                        <div>
+                            <i class="fas fa-building icon-lg opacity-75"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Additional Insights Row -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <div class="text-success">
+                        <i class="fas fa-leaf fa-2x mb-2"></i>
+                    </div>
+                    <h5>Carbon Impact</h5>
+                    <h4 class="text-success">
+                        {{ report_data.total_carbon_footprint|round(2) }} tons CO₂
+                    </h4>
+                    <small class="text-muted">Total carbon footprint</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <div class="text-info">
+                        <i class="fas fa-calculator fa-2x mb-2"></i>
+                    </div>
+                    <h5>Avg Daily Usage</h5>
+                    <h4 class="text-info">{{ (report_data.avg_monthly_consumption / 30)|round(2) }} kWh</h4>
+                    <small class="text-muted">Per day consumption</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <div class="text-warning">
+                        <i class="fas fa-coins fa-2x mb-2"></i>
+                    </div>
+                    <h5>Avg Monthly Cost</h5>
+                    <h4 class="text-warning">₹{{ (report_data.total_projected_cost / report_data.total_predictions)|round(2) if report_data.total_predictions > 0 else 0 }}</h4>
+                    <small class="text-muted">Per prediction average</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row mb-4">
+        <div class="col-lg-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-pie"></i> Building Type Distribution
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="buildingTypeChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-line"></i> Monthly Consumption Trends
+                    </h5>
+                    <small class="text-white-50">Enhanced view with building type breakdown</small>
+                </div>
+                <div class="card-body">
+                    <!-- Chart Toggle Buttons -->
+                    <div class="chart-toggle">
+                        <button class="btn btn-primary btn-sm btn-chart-toggle" onclick="showAggregatedChart()" id="btn-aggregated">
+                            <i class="fas fa-chart-line"></i> Total Consumption
+                        </button>
+                        <button class="btn btn-outline-primary btn-sm btn-chart-toggle" onclick="showSeparateChart()" id="btn-separate">
+                            <i class="fas fa-layer-group"></i> By Building Type
+                        </button>
+                    </div>
+                    
+                    <div class="chart-container">
+                        <canvas id="monthlyTrendsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rest of your existing content (Recent Predictions Table, Energy Saving Tips, No Data State) -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-history"></i> Recent Energy Predictions
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Building Type</th>
+                                    <th>Monthly Consumption</th>
+                                    <th>Bimonthly Usage</th>
+                                    <th>Estimated Cost</th>
+                                    <th>Carbon Footprint</th>
+                                    <th>Efficiency</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for prediction in report_data.recent_predictions %}
+                                <tr>
+                                    <td>
+                                        <small class="text-muted">{{ prediction.date|datetimeformat('%d %b %Y') }}</small>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-building {% if prediction.building_type == 'Residential' %}badge-primary{% elif prediction.building_type == 'Commercial' %}badge-success{% elif prediction.building_type == 'Industrial' %}badge-danger{% else %}badge-info{% endif %} fs-6"style="color: black">
+                                            {{ prediction.building_type }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <strong>{{ prediction.consumption }}</strong>
+                                        <br><small class="text-muted">{{ (prediction.consumption|replace(' kWh', '')|float / 30)|round(1) }} kWh/day</small>
+                                    </td>
+                                    <td>
+                                        <strong>{{ (prediction.consumption|replace(' kWh', '')|float * 2)|round(1) }} kWh</strong>
+                                        <br><small class="text-success">Your billing cycle</small>
+                                    </td>
+                                    <td>
+                                        <strong>{{ prediction.cost }}</strong>
+                                        <br><small class="text-muted">₹{{ (prediction.cost|replace('₹', '')|float * 2)|round(2) }} bimonthly</small>
+                                    </td>
+                                    <td>
+                                        <span class="text-warning">
+                                            <i class="fas fa-leaf"></i> {{ prediction.carbon_footprint }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% set monthly_kwh = prediction.consumption|replace(' kWh', '')|float %}
+                                        {% if monthly_kwh < 100 %}
+                                            <span class="badge badge-success fs-6" style="color: black;">Excellent</span>
+                                        {% elif monthly_kwh < 200 %}
+                                            <span class="badge badge-primary fs-6" style="color: black;">Good</span>
+                                        {% elif monthly_kwh < 300 %}
+                                            <span class="badge badge-warning fs-6" style="color: black;">Average</span>
+                                        {% else %}
+                                            <span class="badge badge-danger fs-6" style="color: black;">High</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Energy Saving Tips -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-lightbulb"></i> Energy Saving Recommendations
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="alert alert-info">
+                                <h6><i class="fas fa-star"></i> Top Recommendations:</h6>
+                                <ul class="mb-0">
+                                    <li>Switch to LED lighting (10-15% savings)</li>
+                                    <li>Use BEE 5-star rated appliances (15-20% savings)</li>
+                                    <li>Improve insulation quality (20% savings)</li>
+                                    <li>Install solar panels (25-30% savings)</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="alert alert-success">
+                                <h6><i class="fas fa-chart-line"></i> Your Consumption Pattern:</h6>
+                                <p class="mb-1"><strong>Average Monthly:</strong> {{ report_data.avg_monthly_consumption }} kWh</p>
+                                <p class="mb-1"><strong>Daily Average:</strong> {{ (report_data.avg_monthly_consumption / 30)|round(1) }} kWh</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% else %}
+    <!-- No Data State -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="no-data-message">
+                        <i class="fas fa-chart-bar fa-4x text-muted mb-4"></i>
+                        <h4>No Energy Predictions Yet</h4>
+                        <p class="text-muted">Start by making your first energy consumption prediction to see detailed analytics and reports here.</p>
+                        <a href="{{ url_for('predict_energy') }}" class="btn btn-primary btn-lg mt-3">
+                            <i class="fas fa-bolt"></i> Make Your First Prediction
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Embed Flask data as JSON for JavaScript -->
+{% if report_data.total_predictions > 0 %}
+<script id="flask-data" type="application/json">
+{
+    "buildingTypeLabels": {{ report_data.building_type_distribution.keys() | list | tojson }},
+    "buildingTypeValues": {{ report_data.building_type_distribution.values() | list | tojson }},
+    "monthlyTrendLabels": {{ report_data.monthly_trends.keys() | list | tojson }},
+    "monthlyTrendValues": {{ report_data.monthly_trends.values() | list | tojson }},
+    "monthlyTrendsByType": {{ report_data.monthly_trends_by_type | tojson }},
+    "predictionCounts": {{ report_data.monthly_prediction_counts | tojson }}
+}
+</script>
+{% endif %}
+
+<!-- Chart.js Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+let monthlyTrendsChart; // Global chart instance
+
+document.addEventListener('DOMContentLoaded', function() {
+    const dataScript = document.getElementById('flask-data');
+    
+    if (dataScript) {
+        const flaskData = JSON.parse(dataScript.textContent);
+        
+        // Building Type Distribution Chart
+        const buildingCtx = document.getElementById('buildingTypeChart');
+        if (buildingCtx) {
+            new Chart(buildingCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: flaskData.buildingTypeLabels,
+                    datasets: [{
+                        data: flaskData.buildingTypeValues,
+                        backgroundColor: [
+                            '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF',
+                            '#FF9F40', '#FF6384', '#C9CBCF', '#4BC0C0', '#FF6384'
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20,
+                                usePointStyle: true
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.label + ': ' + context.parsed + ' predictions';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Initialize with aggregated chart
+        showAggregatedChart();
+    }
+});
+
+// Function to show total aggregated consumption chart
+function showAggregatedChart() {
+    const dataScript = document.getElementById('flask-data');
+    const flaskData = JSON.parse(dataScript.textContent);
+    
+    // Update button states
+    document.getElementById('btn-aggregated').classList.add('btn-primary');
+    document.getElementById('btn-aggregated').classList.remove('btn-outline-primary');
+    document.getElementById('btn-separate').classList.add('btn-outline-primary');
+    document.getElementById('btn-separate').classList.remove('btn-primary');
+    
+    // Destroy existing chart
+    if (monthlyTrendsChart) {
+        monthlyTrendsChart.destroy();
+    }
+    
+    const trendsCtx = document.getElementById('monthlyTrendsChart');
+    monthlyTrendsChart = new Chart(trendsCtx, {
+        type: 'line',
+        data: {
+            labels: flaskData.monthlyTrendLabels,
+            datasets: [{
+                label: 'Total Monthly Consumption (kWh)',
+                data: flaskData.monthlyTrendValues,
+                borderColor: '#36A2EB',
+                backgroundColor: 'rgba(54, 162, 235, 0.1)',
+                fill: true,
+                tension: 0.4,
+                borderWidth: 3,
+                pointBackgroundColor: '#36A2EB',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2,
+                pointRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top'
+                },
+                tooltip: {
+                    mode: 'index',
+                    intersect: false,
+                    backgroundColor: 'rgba(0,0,0,0.8)',
+                    titleColor: 'white',
+                    bodyColor: 'white',
+                    callbacks: {
+                        label: function(context) {
+                            return 'Total: ' + context.parsed.y.toFixed(1) + ' kWh';
+                        },
+                        afterLabel: function(context) {
+                            const month = context.label;
+                            const count = flaskData.predictionCounts[month] || 0;
+                            return `From ${count} prediction(s)`;
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    display: true,
+                    title: {
+                        display: true,
+                        text: 'Month'
+                    },
+                    grid: {
+                        color: 'rgba(0,0,0,0.1)'
+                    }
+                },
+                y: {
+                    display: true,
+                    title: {
+                        display: true,
+                        text: 'Total Consumption (kWh)'
+                    },
+                    beginAtZero: true,
+                    grid: {
+                        color: 'rgba(0,0,0,0.1)'
+                    }
+                }
+            },
+            interaction: {
+                mode: 'nearest',
+                axis: 'x',
+                intersect: false
+            }
+        }
+    });
+}
+
+// Function to show building types separately
+function showSeparateChart() {
+    const dataScript = document.getElementById('flask-data');
+    const flaskData = JSON.parse(dataScript.textContent);
+    
+    // Update button states
+    document.getElementById('btn-separate').classList.add('btn-primary');
+    document.getElementById('btn-separate').classList.remove('btn-outline-primary');
+    document.getElementById('btn-aggregated').classList.add('btn-outline-primary');
+    document.getElementById('btn-aggregated').classList.remove('btn-primary');
+    
+    // Destroy existing chart
+    if (monthlyTrendsChart) {
+        monthlyTrendsChart.destroy();
+    }
+    
+    // Prepare datasets for each building type
+    const buildingTypeColors = {
+        'residential': '#36A2EB',
+        'commercial': '#FF6384', 
+        'industrial': '#FFCE56',
+        'educational': '#4BC0C0',
+        'healthcare': '#9966FF'
+    };
+    
+    const datasets = [];
+    const allMonths = flaskData.monthlyTrendLabels;
+    
+    Object.entries(flaskData.monthlyTrendsByType).forEach(([buildingType, monthlyData]) => {
+        const data = allMonths.map(month => monthlyData[month] || 0);
+        
+        datasets.push({
+            label: buildingType.charAt(0).toUpperCase() + buildingType.slice(1) + ' (kWh)',
+            data: data,
+            borderColor: buildingTypeColors[buildingType] || '#999999',
+            backgroundColor: buildingTypeColors[buildingType] ? 
+                buildingTypeColors[buildingType] + '20' : '#99999920',
+            fill: false,
+            tension: 0.4,
+            borderWidth: 3,
+            pointBackgroundColor: buildingTypeColors[buildingType] || '#999999',
+            pointBorderColor: '#fff',
+            pointBorderWidth: 2,
+            pointRadius: 6
+        });
+    });
+    
+    const trendsCtx = document.getElementById('monthlyTrendsChart');
+    monthlyTrendsChart = new Chart(trendsCtx, {
+        type: 'line',
+        data: {
+            labels: allMonths,
+            datasets: datasets
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top'
+                },
+                tooltip: {
+                    mode: 'index',
+                    intersect: false,
+                    backgroundColor: 'rgba(0,0,0,0.8)',
+                    titleColor: 'white',
+                    bodyColor: 'white',
+                    callbacks: {
+                        label: function(context) {
+                            return context.dataset.label + ': ' + context.parsed.y.toFixed(1) + ' kWh';
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    display: true,
+                    title: {
+                        display: true,
+                        text: 'Month'
+                    },
+                    grid: {
+                        color: 'rgba(0,0,0,0.1)'
+                    }
+                },
+                y: {
+                    display: true,
+                    title: {
+                        display: true,
+                        text: 'Consumption by Building Type (kWh)'
+                    },
+                    beginAtZero: true,
+                    grid: {
+                        color: 'rgba(0,0,0,0.1)'
+                    }
+                }
+            },
+            interaction: {
+                mode: 'nearest',
+                axis: 'x',
+                intersect: false
+            }
+        }
+    });
+}
+</script>
+{% endblock %}

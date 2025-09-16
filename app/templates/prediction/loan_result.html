@@ -1,0 +1,448 @@
+{% extends "base.html" %}
+
+{% block title %}Loan Default Prediction Result - AI Prediction System{% endblock %}
+
+{% block styles %}
+{{ super() }}
+<style>
+    .result-card {
+        border-radius: 10px;
+        overflow: hidden;
+    }
+    .risk-indicator {
+        width: 100%;
+        height: 30px;
+        background: linear-gradient(to right, #28a745, #ffc107, #dc3545);
+        position: relative;
+        border-radius: 15px;
+        margin: 10px 0;
+    }
+    .risk-marker {
+        height: 40px;
+        width: 12px;
+        background-color: #000;
+        position: absolute;
+        top: -5px;
+        transform: translateX(-50%);
+        border-radius: 3px;
+    }
+    .recommendation-card {
+        border-left: 5px solid #007bff;
+    }
+    .factor-item {
+        padding: 10px;
+        margin-bottom: 10px;
+        border-radius: 5px;
+    }
+    .factor-good {
+        background-color: rgba(40, 167, 69, 0.1);
+        border-left: 4px solid #28a745;
+    }
+    .factor-neutral {
+        background-color: rgba(255, 193, 7, 0.1);
+        border-left: 4px solid #ffc107;
+    }
+    .factor-bad {
+        background-color: rgba(220, 53, 69, 0.1);
+        border-left: 4px solid #dc3545;
+    }
+    
+
+    @media print {
+    /* Ensure body and container don't collapse */
+    body, .container {
+        width: 100%;
+        margin: 0;
+        padding: 0;
+    }
+
+    /* Preserve flex/grid structure */
+    .row {
+        display: flex;
+        flex-wrap: nowrap;
+    }
+
+    .col, .col-6, .col-md-6 {
+        flex: 0 0 50%;
+        max-width: 50%;
+        box-sizing: border-box;
+    }
+
+    /* Optional: Adjust card spacing/padding */
+    .card {
+        page-break-inside: avoid;
+        break-inside: avoid;
+        margin: 10px;
+    }
+
+    /* Set print-friendly colors (no !important used here) */
+    .bg-primary {
+        background-color: #007bff;
+        color: white;
+    }
+
+    /* Hide elements that should not print (like navbars or buttons) */
+    .no-print, nav, .btn {
+        display: none;
+    }
+}
+
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Loan Default Prediction Results</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <button type="button" class="btn btn-sm btn-outline-primary me-2" onclick="window.print()">
+            <i class="fas fa-print me-1"></i> Print
+        </button>
+        <a href="{{ url_for('predict_loan') }}" class="btn btn-sm btn-outline-secondary">
+            <i class="fas fa-redo me-1"></i> New Prediction
+        </a>
+    </div>
+</div>
+
+<!-- Results Overview Card -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card result-card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Prediction Summary</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h3 class="mb-3">Risk Assessment</h3>
+                        <div class="d-flex align-items-center mb-3">
+                            <h1 class="display-4 me-3 mb-0">{{ result.default_probability|round(2)*100 }}%</h1>
+                            <div>
+                                <h4>Default Probability</h4>
+                                <h5 class="
+                                    {% if result.risk_level == 'Low Risk' %}text-success
+                                    {% elif result.risk_level == 'Moderate Risk' %}text-warning
+                                    {% elif result.risk_level == 'Medium Risk' %}text-warning
+                                    {% elif result.risk_level == 'High Risk' %}text-danger
+                                    {% else %}text-danger{% endif %}
+                                ">{{ result.risk_level }}</h5>
+                            </div>
+                        </div>
+                        
+                        <div class="risk-indicator">
+                            <div class="risk-marker" data-position="{{ result.default_probability }}"></div>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span class="text-success">Low Risk</span>
+                            <span class="text-warning">Medium Risk</span>
+                            <span class="text-danger">High Risk</span>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card recommendation-card h-100">
+                            <div class="card-body">
+                                <h4 class="mb-3">Recommendation</h4>
+                                <p class="lead">{{ result.recommendation }}</p>
+                                <div class="mt-3">
+                                    <span class="text-muted">Generated on {{ now.strftime('%B %d, %Y at %H:%M') }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Input Summary and Key Factors -->
+<div class="row mb-4">
+    <div class="col-md-6 mb-4 mb-md-0">
+        <div class="card h-100">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0">Input Summary</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>Loan Amount:</span>
+                        <span class="badge bg-primary rounded-pill">&#8377;{{ request.form.get('loan_amount')|int|format_number }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>Loan Term:</span>
+                        <span class="badge bg-primary rounded-pill">{{ request.form.get('loan_term') }} months</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>Interest Rate:</span>
+                        <span class="badge bg-primary rounded-pill">{{ request.form.get('interest_rate') }}%</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>Credit Score:</span>
+                        <span class="badge bg-primary rounded-pill">{{ request.form.get('credit_score') }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>Annual Income:</span>
+                        <span class="badge bg-primary rounded-pill">&#8377;{{ request.form.get('income')|int|format_number }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>Debt-to-Income Ratio:</span>
+                        <span class="badge bg-primary rounded-pill">{{ request.form.get('debt_to_income') }}%</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>Employment Duration:</span>
+                        <span class="badge bg-primary rounded-pill">{{ request.form.get('employment_years') }} years</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+   
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0">Key Risk Factors</h5>
+            </div>
+            <div class="card-body">
+                <!-- Dynamically generated based on the prediction inputs and results -->
+                {% set credit_score = request.form.get('credit_score')|int %}
+                {% set debt_to_income = request.form.get('debt_to_income')|float %}
+                {% set past_defaults = request.form.get('past_defaults')|int %}
+               
+                <div class="factor-item {% if credit_score >= 700 %}factor-good{% elif credit_score >= 600 %}factor-neutral{% else %}factor-bad{% endif %}">
+                    <div class="d-flex justify-content-between">
+                        <h6 class="mb-0">Credit Score</h6>
+                        <span>{{ credit_score }}</span>
+                    </div>
+                    <small>
+                        {% if credit_score >= 700 %}
+                            Good credit score, indicating lower risk of default
+                        {% elif credit_score >= 600 %}
+                            Average credit score, moderate impact on default risk
+                        {% else %}
+                            Low credit score, significantly increases default risk
+                        {% endif %}
+                    </small>
+                </div>
+               
+                <div class="factor-item {% if debt_to_income <= 30 %}factor-good{% elif debt_to_income <= 43 %}factor-neutral{% else %}factor-bad{% endif %}">
+                    <div class="d-flex justify-content-between">
+                        <h6 class="mb-0">Debt-to-Income Ratio</h6>
+                        <span>{{ debt_to_income }}%</span>
+                    </div>
+                    <small>
+                        {% if debt_to_income <= 30 %}
+                            Healthy debt-to-income ratio, positive factor
+                        {% elif debt_to_income <= 43 %}
+                            Acceptable debt-to-income ratio, but could be improved
+                        {% else %}
+                            High debt-to-income ratio, significant risk factor
+                        {% endif %}
+                    </small>
+                </div>
+               
+                <div class="factor-item {% if past_defaults == 0 %}factor-good{% elif past_defaults == 1 %}factor-neutral{% else %}factor-bad{% endif %}">
+                    <div class="d-flex justify-content-between">
+                        <h6 class="mb-0">Past Defaults</h6>
+                        <span>{{ past_defaults }}</span>
+                    </div>
+                    <small>
+                        {% if past_defaults == 0 %}
+                            No previous defaults, significantly reduces risk
+                        {% elif past_defaults == 1 %}
+                            One previous default, moderate impact on risk
+                        {% else %}
+                            Multiple previous defaults, substantially increases risk
+                        {% endif %}
+                    </small>
+                </div>
+               
+                <!-- Additional factors based on loan term and amount -->
+                {% set loan_term = request.form.get('loan_term')|int %}
+                {% set loan_amount = request.form.get('loan_amount')|int %}
+                {% set income = request.form.get('income')|int %}
+               
+                <div class="factor-item {% if loan_term <= 60 %}factor-good{% elif loan_term <= 180 %}factor-neutral{% else %}factor-bad{% endif %}">
+                    <div class="d-flex justify-content-between">
+                        <h6 class="mb-0">Loan Term</h6>
+                        <span>{{ loan_term }} months</span>
+                    </div>
+                    <small>
+                        {% if loan_term <= 60 %}
+                            Short-term loan, lower overall risk
+                        {% elif loan_term <= 180 %}
+                            Medium-term loan, moderate risk impact
+                        {% else %}
+                            Long-term loan, increases uncertainty and risk
+                        {% endif %}
+                    </small>
+                </div>
+               
+                <div class="factor-item {% if loan_amount/income < 2 %}factor-good{% elif loan_amount/income < 4 %}factor-neutral{% else %}factor-bad{% endif %}">
+                    <div class="d-flex justify-content-between">
+                        <h6 class="mb-0">Loan-to-Income Ratio</h6>
+                        <span>{{ (loan_amount/income)|round(2) }}x</span>
+                    </div>
+                    <small>
+                        {% if loan_amount/income < 2 %}
+                            Low loan amount relative to income, favorable factor
+                        {% elif loan_amount/income < 4 %}
+                            Moderate loan amount relative to income
+                        {% else %}
+                            High loan amount relative to income, risk factor
+                        {% endif %}
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detailed Analysis -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">Detailed Analysis</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h5>Monthly Payment Estimate</h5>
+                        {% set loan_amount = request.form.get('loan_amount')|int %}
+                        {% set loan_term = request.form.get('loan_term')|int %}
+                        {% set interest_rate = request.form.get('interest_rate')|float %}
+                        {% set monthly_rate = interest_rate / 100 / 12 %}
+                        {% set monthly_payment = loan_amount * (monthly_rate * (1 + monthly_rate) ** loan_term) / ((1 + monthly_rate) ** loan_term - 1) %}
+                       
+                        <div class="alert alert-info">
+                            <h4 class="mb-2">&#8377;{{ monthly_payment|round(2)|format_number }}</h4>
+                            <p class="mb-0">Estimated monthly payment based on a &#8377;{{ loan_amount|int|format_number }} loan at {{ interest_rate }}% interest for {{ loan_term }} months</p>
+                        </div>
+                       
+                        <div class="mt-4">
+                            <h6>Total Cost of Loan</h6>
+                            <div class="d-flex justify-content-between">
+                                <span>Principal:</span>
+                                <strong>&#8377;{{ loan_amount|int|format_number }}</strong>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span>Total Interest:</span>
+                                <strong>&#8377;{{ (monthly_payment * loan_term - loan_amount)|round(2)|format_number }}</strong>
+                            </div>
+                            <div class="d-flex justify-content-between border-top mt-2 pt-2">
+                                <span>Total Repayment:</span>
+                                <strong>&#8377;{{ (monthly_payment * loan_term)|round(2)|format_number }}</strong>
+                            </div>
+                        </div>
+                    </div>
+                   
+                    <div class="col-md-6">
+                        <h5>Affordability Analysis</h5>
+                        {% set income = request.form.get('income')|int %}
+                        {% set monthly_income = income / 12 %}
+                        {% set payment_to_income = monthly_payment / monthly_income * 100 %}
+                       
+                        <div class="progress mb-3" style="height: 25px;">
+                            {% set capped_width = payment_to_income if payment_to_income <= 100 else 100 %}
+                            <div class="progress-bar bg-{{ 'success' if payment_to_income <= 28 else 'warning' if payment_to_income <= 36 else 'danger' }}"
+                                role="progressbar"
+                                style="width: {{ capped_width }}%;"
+                                aria-valuenow="{{ payment_to_income|round(1) }}"
+                                aria-valuemin="0"
+                                aria-valuemax="100">{{ payment_to_income|round(1) }}%</div>
+                        </div>
+                        <p>This loan payment would be <strong>{{ payment_to_income|round(1) }}%</strong> of your monthly income.</p>
+                       
+                        <div class="alert alert-{{ 'success' if payment_to_income <= 28 else 'warning' if payment_to_income <= 36 else 'danger' }}">
+                            {% if payment_to_income <= 28 %}
+                                <i class="fas fa-check-circle me-2"></i> This payment is within recommended affordability guidelines (under 28% of income).
+                            {% elif payment_to_income <= 36 %}
+                                <i class="fas fa-exclamation-triangle me-2"></i> This payment is at the upper limit of recommended affordability (28-36% of income).
+                            {% else %}
+                                <i class="fas fa-exclamation-circle me-2"></i> This payment exceeds recommended affordability guidelines (over 36% of income).
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+               
+                <div class="row mt-4">
+                    <div class="col-12">
+                        <h5>Suggested Actions</h5>
+                        <ul class="list-group">
+                            {% if result.risk_level == 'Low Risk' or result.risk_level == 'Moderate Risk' %}
+                                <li class="list-group-item list-group-item-success">
+                                    <i class="fas fa-check-circle me-2"></i> Proceed with loan application with current terms
+                                </li>
+                            {% endif %}
+                           
+                            {% if result.risk_level == 'Medium Risk' %}
+                                <li class="list-group-item list-group-item-warning">
+                                    <i class="fas fa-exclamation-triangle me-2"></i> Consider requesting a lower loan amount or shorter term
+                                </li>
+                            {% endif %}
+                           
+                            {% if result.risk_level == 'High Risk' or result.risk_level == 'Very High Risk' %}
+                                <li class="list-group-item list-group-item-danger">
+                                    <i class="fas fa-exclamation-circle me-2"></i> Consider improving credit score before applying
+                                </li>
+                            {% endif %}
+                           
+                            {% if credit_score < 700 %}
+                                <li class="list-group-item list-group-item-info">
+                                    <i class="fas fa-info-circle me-2"></i> Work on improving credit score to get better loan terms
+                                </li>
+                            {% endif %}
+                           
+                            {% if debt_to_income > 40 %}
+                                <li class="list-group-item list-group-item-info">
+                                    <i class="fas fa-info-circle me-2"></i> Reduce existing debt to improve debt-to-income ratio
+                                </li>
+                            {% endif %}
+                           
+                            <li class="list-group-item list-group-item-info">
+                                <i class="fas fa-info-circle me-2"></i> Compare offers from multiple lenders to find the best terms
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Action Buttons -->
+<div class="row mb-5">
+    <div class="col-12 text-center">
+        <a href="{{ url_for('predict_loan') }}" class="btn btn-secondary me-2">
+            <i class="fas fa-arrow-left me-1"></i> Back to Form
+        </a>
+        <a href="#" class="btn btn-success me-2">
+            <i class="fas fa-save me-1"></i> Save Results
+        </a>
+        <a href="#" class="btn btn-primary">
+            <i class="fas fa-share-alt me-1"></i> Share Results
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Position the risk marker
+        const marker = document.querySelector('.risk-marker');
+        const position = marker.getAttribute('data-position');
+        marker.style.left = (position * 100) + '%';
+        
+        // Format numbers (if needed)
+        function formatNumber(num) {
+            return new Intl.NumberFormat('en-US').format(num);
+        }
+        
+        // Replace any elements with data-format="number" attribute
+        document.querySelectorAll('[data-format="number"]').forEach(function(el) {
+            el.textContent = formatNumber(el.textContent);
+        });
+    });
+</script>
+{% endblock %}

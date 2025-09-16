@@ -1,0 +1,397 @@
+{% extends "base.html" %}
+{% block title %}Loan Default Reports{% endblock %}
+
+{% block styles %}
+{{ super() }}
+<style>
+    .summary-card {
+        transition: transform 0.2s;
+    }
+    .summary-card:hover {
+        transform: translateY(-2px);
+    }
+    .chart-container {
+        position: relative;
+        height: 300px;
+    }
+    .progress {
+        margin-bottom: 0.5rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-12">
+            <h2 class="mb-4">
+                <i class="fas fa-chart-bar text-primary"></i> Loan Default Prediction Reports
+            </h2>
+            <p class="text-muted">Comprehensive analysis of loan default risk predictions</p>
+        </div>
+    </div>
+            
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white summary-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">Total Predictions</h6>
+                            <h3 class="mb-0" id="totalPredictions">0</h3>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-calculator fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-danger text-white summary-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">High Risk Loans</h6>
+                            <h3 class="mb-0" id="highRiskLoans">0</h3>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-exclamation-triangle fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white summary-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">Low Risk Loans</h6>
+                            <h3 class="mb-0" id="lowRiskLoans">0</h3>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-check-circle fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-dark summary-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">Average Risk Score</h6>
+                            <h3 class="mb-0" id="avgRiskScore">0%</h3>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-chart-line fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-chart-pie"></i> Risk Distribution
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="riskDistributionChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-chart-bar"></i> Risk Score Distribution
+                    </h5>
+                    <small class="text-muted">Distribution of loans across risk score ranges</small>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="riskScoreChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detailed Analysis -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-history"></i> Recent Predictions
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover" id="recentPredictionsTable">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Risk Level</th>
+                                    <th>Probability</th>
+                                    <th>Loan Amount</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Data will be populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-chart-bar"></i> Risk Factors Analysis
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <h6>Top Risk Factors:</h6>
+                        <div class="mb-2">
+                            <small>Credit Score</small>
+                            <div class="progress">
+                                <div class="progress-bar bg-danger" role="progressbar" id="creditScoreFactor">85%</div>
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <small>Income Ratio</small>
+                            <div class="progress">
+                                <div class="progress-bar bg-warning" role="progressbar" id="incomeRatioFactor">70%</div>
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <small>Employment History</small>
+                            <div class="progress">
+                                <div class="progress-bar bg-info" role="progressbar" id="employmentFactor">60%</div>
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <small>Debt-to-Income</small>
+                            <div class="progress">
+                                <div class="progress-bar bg-secondary" role="progressbar" id="debtRatioFactor">45%</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Export Options -->
+    <!-- <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-download"></i> Export Options
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="btn-group" role="group">
+                        <button type="button" class="btn btn-outline-primary" onclick="exportToPDF()">
+                            <i class="fas fa-file-pdf"></i> Export to PDF
+                        </button>
+                        <button type="button" class="btn btn-outline-success" onclick="exportToExcel()">
+                            <i class="fas fa-file-excel"></i> Export to Excel
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div> -->
+</div>
+
+<!-- Embed Flask data as JSON for JavaScript -->
+<script id="flask-data" type="application/json">
+{
+    "totalPredictions": {{ report_data.total_predictions|default(0) }},
+    "highRiskLoans": {{ report_data.high_risk_loans|default(0) }},
+    "lowRiskLoans": {{ report_data.low_risk_loans|default(0) }},
+    "avgRiskScore": {{ report_data.avg_risk_score|default(0) }},
+    "riskDistribution": {
+        "low": {{ report_data.risk_distribution.low|default(0) }},
+        "medium": {{ report_data.risk_distribution.medium|default(0) }},
+        "high": {{ report_data.risk_distribution.high|default(0) }}
+    },
+    "riskScoreDistribution": {{ report_data.risk_score_distribution|default({})|tojson }},
+    "recentPredictions": {{ report_data.recent_predictions|default([])|tojson }}
+}
+</script>
+
+<!-- Chart.js and Custom JavaScript -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const dataScript = document.getElementById('flask-data');
+    
+    // Parse Flask data from JSON
+    let flaskData;
+    try {
+        flaskData = JSON.parse(dataScript.textContent);
+    } catch(e) {
+        console.error('Error parsing Flask data:', e);
+        // Use fallback data if parsing fails
+        flaskData = {
+            totalPredictions: 0,
+            highRiskLoans: 0,
+            lowRiskLoans: 0,
+            avgRiskScore: 0,
+            riskDistribution: { low: 0, medium: 0, high: 0 },
+            riskScoreDistribution: {},
+            recentPredictions: []
+        };
+    }
+
+    // Update summary cards
+    document.getElementById('totalPredictions').textContent = flaskData.totalPredictions;
+    document.getElementById('highRiskLoans').textContent = flaskData.highRiskLoans;
+    document.getElementById('lowRiskLoans').textContent = flaskData.lowRiskLoans;
+    document.getElementById('avgRiskScore').textContent = flaskData.avgRiskScore + '%';
+
+    // Risk Distribution Chart (existing)
+    const riskCtx = document.getElementById('riskDistributionChart');
+    if (riskCtx) {
+        new Chart(riskCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Low Risk', 'Medium Risk', 'High Risk'],
+                datasets: [{
+                    data: [
+                        flaskData.riskDistribution.low,
+                        flaskData.riskDistribution.medium,
+                        flaskData.riskDistribution.high
+                    ],
+                    backgroundColor: ['#28a745', '#ffc107', '#dc3545'],
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 20,
+                            usePointStyle: true
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // NEW: Risk Score Distribution Chart (replaces "Predictions Over Time")
+    const scoreCtx = document.getElementById('riskScoreChart');
+    if (scoreCtx && flaskData.riskScoreDistribution) {
+        const scoreLabels = Object.keys(flaskData.riskScoreDistribution);
+        const scoreValues = Object.values(flaskData.riskScoreDistribution);
+        
+        new Chart(scoreCtx, {
+            type: 'bar',
+            data: {
+                labels: scoreLabels,
+                datasets: [{
+                    label: 'Number of Loans',
+                    data: scoreValues,
+                    backgroundColor: [
+                        '#28a745',  // 0-20% - Green (low risk)
+                        '#17a2b8',  // 21-40% - Blue  
+                        '#ffc107',  // 41-60% - Yellow
+                        '#fd7e14',  // 61-80% - Orange
+                        '#dc3545'   // 81-100% - Red (high risk)
+                    ],
+                    borderColor: '#fff',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return `${context.parsed.y} loans in ${context.label} risk range`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Number of Loans'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Risk Score Range'
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Populate recent predictions table
+    const tableBody = document.querySelector('#recentPredictionsTable tbody');
+    if (tableBody && flaskData.recentPredictions) {
+        flaskData.recentPredictions.forEach(prediction => {
+            const row = tableBody.insertRow();
+            const riskBadgeClass = prediction.riskLevel === 'High' ? 'bg-danger' : 
+                                 prediction.riskLevel === 'Medium' ? 'bg-warning' : 'bg-success';
+            
+            row.innerHTML = `
+                <td><small class="text-muted">${prediction.date}</small></td>
+                <td><span class="badge ${riskBadgeClass}">${prediction.riskLevel}</span></td>
+                <td><strong>${prediction.probability}</strong></td>
+                <td>${prediction.loanAmount}</td>
+                <td>${prediction.status}</td>
+            `;
+        });
+    }
+
+    // Update progress bars for risk factors
+    document.getElementById('creditScoreFactor').style.width = '85%';
+    document.getElementById('incomeRatioFactor').style.width = '70%';
+    document.getElementById('employmentFactor').style.width = '60%';
+    document.getElementById('debtRatioFactor').style.width = '45%';
+});
+
+// Export functions
+function exportToPDF() {
+    alert('PDF export functionality would be implemented here');
+}
+
+function exportToExcel() {
+    alert('Excel export functionality would be implemented here');
+}
+</script>
+{% endblock %}

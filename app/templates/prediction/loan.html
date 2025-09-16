@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}Loan Default Prediction - AI Prediction System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+  <h1 class="h2">Loan Default Prediction</h1>
+</div>
+
+<div class="row mb-4">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">Make a Prediction</h5>
+      </div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('predict_loan') }}">
+          <!-- Personal Information -->
+          <div class="form-section">
+            <h5 class="mb-3">Personal Information</h5>
+            <div class="row">
+              <div class="col-md-4 mb-3">
+                <label for="age" class="form-label">Age</label>
+                <input type="number" class="form-control" id="age" name="age" required min="18" max="100">
+              </div>
+              <div class="col-md-4 mb-3">
+                <label for="gender" class="form-label">Gender</label>
+                <select class="form-select" id="gender" name="gender">
+                  <option value="M">Male</option>
+                  <option value="F">Female</option>
+                  <option value="O">Other</option>
+                </select>
+              </div>
+              <div class="col-md-4 mb-3">
+                <label for="education" class="form-label">Education Level</label>
+                <select class="form-select" id="education" name="education">
+                  <option value="1">High School</option>
+                  <option value="2">Bachelor's</option>
+                  <option value="3">Master's</option>
+                  <option value="4">PhD</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Financial Information -->
+          <div class="form-section">
+            <h5 class="mb-3">Financial Information</h5>
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label for="income" class="form-label">Annual Income (&#8377;)</label>
+                <input type="number" class="form-control" id="income" name="income" required min="0">
+              </div>
+              <div class="col-md-6 mb-3">
+                <label for="debt_to_income" class="form-label">Debt to Income Ratio (%)</label>
+                <input type="number" class="form-control" id="debt_to_income" name="debt_to_income" required min="0" max="100" step="0.01">
+              </div>
+              <div class="col-md-4 mb-3">
+                <label for="credit_score" class="form-label">Credit Score</label>
+                <input type="number" class="form-control" id="credit_score" name="credit_score" required min="300" max="850">
+              </div>
+              <div class="col-md-4 mb-3">
+                <label for="employment_years" class="form-label">Years of Employment</label>
+                <input type="number" class="form-control" id="employment_years" name="employment_years" required min="0" step="0.1">
+              </div>
+              <div class="col-md-4 mb-3">
+                <label for="savings" class="form-label">Savings Amount (&#8377;)</label>
+                <input type="number" class="form-control" id="savings" name="savings" required min="0">
+              </div>
+            </div>
+          </div>
+
+          <!-- Loan Details -->
+          <div class="form-section">
+            <h5 class="mb-3">Loan Details</h5>
+            <div class="row">
+              <div class="col-md-4 mb-3">
+                <label for="loan_amount" class="form-label">Loan Amount (&#8377;)</label>
+                <input type="number" class="form-control" id="loan_amount" name="loan_amount" required min="1000">
+              </div>
+              <div class="col-md-4 mb-3">
+                <label for="loan_term" class="form-label">Loan Term (Months)</label>
+                <input type="number" class="form-control" id="loan_term" name="loan_term" required min="12" max="360">
+              </div>
+              <div class="col-md-4 mb-3">
+                <label for="interest_rate" class="form-label">Interest Rate (%)</label>
+                <input type="number" class="form-control" id="interest_rate" name="interest_rate" required min="0" max="30" step="0.01">
+              </div>
+              <div class="col-md-6 mb-3">
+                <label for="loan_purpose" class="form-label">Loan Purpose</label>
+                <select class="form-select" id="loan_purpose" name="loan_purpose">
+                  <option value="1">Home Purchase</option>
+                  <option value="2">Education</option>
+                  <option value="3">Business</option>
+                  <option value="4">Personal</option>
+                  <option value="5">Debt Consolidation</option>
+                  <option value="6">Other</option>
+                </select>
+              </div>
+              <div class="col-md-6 mb-3">
+                <label for="num_credit_lines" class="form-label">Number of Credit Lines</label>
+                <input type="number" class="form-control" id="num_credit_lines" name="num_credit_lines" required min="0">
+              </div>
+            </div>
+          </div>
+
+          <!-- Credit History -->
+          <div class="form-section">
+            <h5 class="mb-3">Credit History</h5>
+            <div class="row">
+              <div class="col-md-4 mb-3">
+                <label for="past_defaults" class="form-label">Number of Past Defaults</label>
+                <input type="number" class="form-control" id="past_defaults" name="past_defaults" required min="0">
+              </div>
+              <div class="col-md-4 mb-3">
+                <label for="late_payments" class="form-label">Number of Late Payments (Last 2 Years)</label>
+                <input type="number" class="form-control" id="late_payments" name="late_payments" required min="0">
+              </div>
+              <div class="col-md-4 mb-3">
+                <label for="credit_history_length" class="form-label">Credit History Length (Years)</label>
+                <input type="number" class="form-control" id="credit_history_length" name="credit_history_length" required min="0">
+              </div>
+            </div>
+          </div>
+
+          <div class="d-grid gap-2">
+            <button type="submit" class="btn btn-primary btn-lg">Generate Prediction</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

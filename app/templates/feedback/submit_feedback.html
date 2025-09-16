@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}Submit Feedback - AI Prediction System{% endblock %}
+
+{% block content %}
+<!-- Flash Messages for this specific page -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        <div class="container mt-3">
+            {% for category, message in messages %}
+                <div class="alert alert-{{ 'danger' if category == 'error' else 'success' if category == 'success' else 'info' }} alert-dismissible fade show" role="alert">
+                    <i class="fas fa-{{ 'exclamation-triangle' if category == 'error' else 'check-circle' if category == 'success' else 'info-circle' }} me-2"></i>
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endwith %}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="mb-0">
+                        <i class="fas fa-comment-dots me-2"></i>
+                        Submit Feedback
+                    </h3>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-4">
+                        We value your feedback! Help us improve our AI prediction system by sharing your experience.
+                    </p>
+                    
+                    <form method="POST">
+                        <!-- Prediction Type -->
+                        <div class="mb-3">
+                            <label for="prediction_type" class="form-label">Prediction Feature</label>
+                            <select class="form-select" id="prediction_type" name="prediction_type">
+                                <option value="">Select feature (optional)</option>
+                                <option value="loan">Loan Default Prediction</option>
+                                <option value="crypto">Cryptocurrency Prediction</option>
+                                <option value="energy">Energy Consumption Prediction</option>
+                                <option value="air_quality">Air Quality Monitoring</option>
+                                <option value="general">General System</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Rating -->
+                        <div class="mb-3">
+                            <label for="rating" class="form-label">Overall Rating <span class="text-danger">*</span></label>
+                            <div class="star-rating">
+                                <input type="radio" id="star5" name="rating" value="5" required>
+                                <label for="star5" data-title="Excellent"><i class="fas fa-star"></i></label>
+                                <input type="radio" id="star4" name="rating" value="4">
+                                <label for="star4" data-title="Good"><i class="fas fa-star"></i></label>
+                                <input type="radio" id="star3" name="rating" value="3">
+                                <label for="star3" data-title="Average"><i class="fas fa-star"></i></label>
+                                <input type="radio" id="star2" name="rating" value="2">
+                                <label for="star2" data-title="Fair"><i class="fas fa-star"></i></label>
+                                <input type="radio" id="star1" name="rating" value="1">
+                                <label for="star1" data-title="Poor"><i class="fas fa-star"></i></label>
+                            </div>
+                        </div>
+                        
+                        <!-- Feedback Type -->
+                        <div class="mb-3">
+                            <label for="feedback_type" class="form-label">Feedback Type</label>
+                            <select class="form-select" id="feedback_type" name="feedback_type" required>
+                                <option value="general">General Feedback</option>
+                                <option value="bug">Bug Report</option>
+                                <option value="feature">Feature Request</option>
+                                <option value="complaint">Complaint</option>
+                                <option value="compliment">Compliment</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Subject -->
+                        <div class="mb-3">
+                            <label for="subject" class="form-label">Subject <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="subject" name="subject" 
+                                   placeholder="Brief description of your feedback" required maxlength="200">
+                        </div>
+                        
+                        <!-- Message -->
+                        <div class="mb-4">
+                            <label for="message" class="form-label">Detailed Message <span class="text-danger">*</span></label>
+                            <textarea class="form-control" id="message" name="message" rows="5" 
+                                      placeholder="Please provide detailed feedback..." required></textarea>
+                        </div>
+                        
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{{ url_for('dashboard') }}" class="btn btn-secondary me-md-2">Cancel</a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-paper-plane me-2"></i>Submit Feedback
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Recent Feedbacks -->
+            <div class="mt-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5>Your Recent Feedback</h5>
+                    <a href="{{ url_for('my_feedback') }}" class="btn btn-outline-primary btn-sm">View All</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.star-rating {
+    display: flex;
+    justify-content: flex-start;
+}
+
+.star-rating input[type="radio"] {
+    display: none;
+}
+
+.star-rating label {
+    font-size: 2em;
+    color: #ccc;
+    cursor: pointer;
+    padding: 0 5px;
+    position: relative;
+    transition: color 0.3s;
+}
+
+.star-rating input[type="radio"]:checked ~ label,
+.star-rating label:hover,
+.star-rating label:hover ~ label {
+    color: #ffc107;
+}
+
+.star-rating label::before {
+    content: attr(data-title);
+    position: absolute;
+    top: -30px;
+    left: 50%;
+    transform: translateX(-50%);
+    background-color: #333;
+    color: #fff;
+    padding: 2px 5px;
+    border-radius: 3px;
+    font-size: 0.75em;
+    display: none;
+    white-space: nowrap;
+}
+
+.star-rating label:hover::before {
+    display: block;
+}
+
+.star-rating label:hover ~ label::before {
+    display: none;
+}
+</style>
+{% endblock %}

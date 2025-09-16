@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4">Admin Panel</h2>
+
+    <!-- Filter Form -->
+    <form method="get" class="row g-3 mb-4">
+        <div class="col-md-3">
+            <input type="text" name="username" class="form-control" placeholder="Search by username" value="{{ filters.username }}">
+        </div>
+        <div class="col-md-2">
+            <select name="type" class="form-control">
+                <option value="">All Types</option>
+                <option value="loan" {% if filters.type == 'loan' %}selected{% endif %}>Loan</option>
+                <option value="crypto" {% if filters.type == 'crypto' %}selected{% endif %}>Crypto</option>
+                <option value="energy" {% if filters.type == 'energy' %}selected{% endif %}>Energy</option>
+                <option value="air_quality" {% if filters.type == 'air_quality' %}selected{% endif %}>Air Quality</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <input type="date" name="start" class="form-control" value="{{ filters.start }}">
+        </div>
+        <div class="col-md-2">
+            <input type="date" name="end" class="form-control" value="{{ filters.end }}">
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-primary w-100">Apply Filters</button>
+        </div>
+        <div class="col-md-1">
+            <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary w-100">Reset</a>
+        </div>
+    </form>
+
+    <!-- Export Button -->
+    <div class="mb-3">
+        <a href="{{ url_for('export_predictions', username=filters.username, type=filters.type, start=filters.start, end=filters.end) }}"
+        class="btn btn-success mb-3">
+            <i class="fas fa-file-csv"></i> Export Filtered Predictions (CSV)
+        </a>
+    </div>
+
+    <!-- Prediction Table -->
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover small">
+            <thead class="table-dark">
+                <tr>
+                    <th>User</th>
+                    <th>Type</th>
+                    <th>Input</th>
+                    <th>Result</th>
+                    <th>Timestamp</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for pred in predictions %}
+                <tr>
+                    <td>{{ pred.user.username }}</td>
+                    <td>{{ pred.prediction_type|capitalize }}</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#input{{ pred.id }}">
+                            View Input
+                        </button>
+                        <div id="input{{ pred.id }}" class="collapse mt-1">
+                            <pre class="bg-light p-2 border">{{ pred.input_data }}</pre>
+                        </div>
+                    </td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#result{{ pred.id }}">
+                            View Result
+                        </button>
+                        <div id="result{{ pred.id }}" class="collapse mt-1">
+                            <pre class="bg-light p-2 border">{{ pred.result }}</pre>
+                        </div>
+                    </td>
+                    <td>{{ pred.timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="text-center">No predictions found for current filters.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

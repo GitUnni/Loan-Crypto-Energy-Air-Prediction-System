@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block title %}Financial Reports - Financial Institution{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-chart-line me-2 text-success"></i>Financial Analysis Dashboard</h2>
+    </div>
+    
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <i class="fas fa-chart-bar fa-2x mb-2"></i>
+                    <h4>{{ report_data.total_predictions }}</h4>
+                    <p class="mb-0">Total Financial Predictions</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body text-center">
+                    <i class="fas fa-university fa-2x mb-2"></i>
+                    <h4>{{ report_data.loan_predictions }}</h4>
+                    <p class="mb-0">Loan Risk Assessments</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body text-center">
+                    <i class="fab fa-bitcoin fa-2x mb-2"></i> 
+                    <h4>{{ report_data.crypto_predictions }}</h4>
+                    <p class="mb-0">Crypto Forecasts</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-danger text-white">
+                <div class="card-body text-center">
+                    <i class="fas fa-exclamation-triangle fa-2x mb-2"></i>
+                    <h4>{{ report_data.risk_distribution.high }}</h4>
+                    <p class="mb-0">High Risk Loans</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Risk Distribution -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-shield-alt me-2"></i>Loan Risk Distribution</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="riskChart" width="400" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-chart-pie me-2"></i>Prediction Types</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="typeChart" width="400" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recent Predictions Table -->
+    <div class="card">
+        <div class="card-header">
+            <h5><i class="fas fa-table me-2"></i>Recent Financial Predictions</h5>
+        </div>
+        <div class="card-body">
+            {% if report_data.recent_predictions %}
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Date & Time</th>
+                                <th>Type</th>
+                                <th>User</th>
+                                <th>Summary</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for prediction in report_data.recent_predictions %}
+                            <tr>
+                                <td>
+                                    <div class="fw-bold">{{ prediction.date }}</div>
+                                    <small class="text-muted">{{ prediction.time }}</small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-{{ 'primary' if prediction.type == 'Loan' else 'warning' }}">
+                                        {{ prediction.type }}
+                                    </span>
+                                </td>
+                                <td>{{ prediction.user }}</td>
+                                <td>
+                                    <small>{{ prediction.summary }}</small>
+                                </td>
+                                <td>
+                                    {% if prediction.type == 'Loan' %}
+                                        <span class="badge bg-{{ 'danger' if prediction.status == 'High Risk' else 'warning' if prediction.status == 'Medium Risk' else 'success' }}">
+                                            {{ prediction.status }}
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-{{ 'success' if prediction.status == 'Bullish' else 'danger' if prediction.status == 'Bearish' else 'secondary' }}">
+                                            {{ prediction.status }}
+                                        </span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-chart-line fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">No financial predictions available</h5>
+                    <p class="text-muted">No recent loan or cryptocurrency predictions found.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<!-- FIXED: Proper data injection without Jinja syntax in JavaScript -->
+<script>
+// Safely inject Flask data into JavaScript
+const reportData = {{ report_data | tojson }};
+
+// Risk Distribution Chart
+const riskCtx = document.getElementById('riskChart');
+if (riskCtx) {
+    new Chart(riskCtx, {
+        type: 'bar',
+        data: {
+            labels: ['Low Risk', 'Medium Risk', 'High Risk'],
+            datasets: [{
+                label: 'Number of Loans',
+                data: [
+                    reportData.risk_distribution.low, 
+                    reportData.risk_distribution.medium, 
+                    reportData.risk_distribution.high
+                ],
+                backgroundColor: ['#28a745', '#ffc107', '#dc3545']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                y: { 
+                    beginAtZero: true, 
+                    ticks: { stepSize: 1 } 
+                }
+            }
+        }
+    });
+}
+
+// Prediction Types Chart
+const typeCtx = document.getElementById('typeChart');
+if (typeCtx) {
+    new Chart(typeCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Loan Predictions', 'Crypto Predictions'],
+            datasets: [{
+                data: [reportData.loan_predictions, reportData.crypto_predictions],
+                backgroundColor: ['#007bff', '#ffc107']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom' }
+            }
+        }
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,260 @@
+{% extends "base.html" %}
+
+{% block title %}Environmental Reports - Environmental Agency{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-leaf me-2 text-success"></i>Environmental Compliance Dashboard</h2>
+        <div>
+            <a href="{{ url_for('manage_violations') }}" class="btn btn-primary me-2">
+                <i class="fas fa-tasks me-2"></i>Manage Violations
+            </a>
+            <a href="{{ url_for('report_violation') }}" class="btn btn-success">
+                <i class="fas fa-exclamation-triangle me-2"></i>Report Violation
+            </a>
+        </div>
+    </div>
+    
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body text-center">
+                    <i class="fas fa-clipboard-list fa-2x mb-2"></i>
+                    <h4>{{ report_data.total_violations }}</h4>
+                    <p class="mb-0">Total Violations</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body text-center">
+                    <i class="fas fa-clock fa-2x mb-2"></i>
+                    <h4>{{ report_data.pending_violations }}</h4>
+                    <p class="mb-0">Pending Review</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <i class="fas fa-search fa-2x mb-2"></i>
+                    <h4>{{ report_data.investigating_violations }}</h4>
+                    <p class="mb-0">Under Investigation</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center">
+                    <i class="fas fa-check-circle fa-2x mb-2"></i>
+                    <h4>{{ report_data.resolved_violations }}</h4>
+                    <p class="mb-0">Resolved</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Charts Row -->
+    <div class="row mb-4">
+        <!-- Violation Types -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-chart-pie me-2"></i>Violations by Type</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="violationTypesChart" width="400" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Severity Distribution -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-chart-bar me-2"></i>Severity Distribution</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="severityChart" width="400" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Air Quality Monitoring Summary -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-wind me-2"></i>Air Quality Monitoring Summary</h5>
+                </div>
+                <div class="card-body">
+                    {% if report_data.city_air_quality %}
+                        <div class="row">
+                            {% for city, readings in report_data.city_air_quality.items() %}
+                            <div class="col-md-4 mb-3">
+                                <div class="card border-left-primary h-100">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <h6 class="text-primary mb-0">{{ city }}</h6>
+                                            <a href="{{ url_for('city_air_quality_details', city_name=city) }}" 
+                                            class="btn btn-sm btn-outline-primary">
+                                                <i class="fas fa-eye me-1"></i>Details
+                                            </a>
+                                        </div>
+                                        <p class="mb-1">Latest AQI: 
+                                            <span class="badge bg-{{ 'danger' if readings[0].aqi >= 4 else 'warning' if readings[0].aqi == 3 else 'success' }}">
+                                                {{ readings[0].aqi }} - {{ readings[0].status }}
+                                            </span>
+                                        </p>
+                                        <small class="text-muted">{{ readings|length }} readings available</small>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-wind fa-3x text-muted mb-3"></i>
+                            <p class="text-muted">No air quality data available.</p>
+                            <a href="{{ url_for('predict_air_quality') }}" class="btn btn-primary">
+                                <i class="fas fa-plus me-2"></i>Add Air Quality Data
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recent Violations -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-list me-2"></i>Recent Environmental Violations</h5>
+                </div>
+                <div class="card-body">
+                    {% if report_data.recent_violations %}
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Type</th>
+                                        <th>Location</th>
+                                        <th>Severity</th>
+                                        <th>Status</th>
+                                        <th>Reporter</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for violation in report_data.recent_violations %}
+                                    <tr>
+                                        <td>{{ violation.reported_at.strftime('%Y-%m-%d') }}</td>
+                                        <td>
+                                            <span class="badge bg-secondary">{{ violation.violation_type.title().replace('_', ' ') }}</span>
+                                        </td>
+                                        <td>{{ violation.location }}</td>
+                                        <td>
+                                            <span class="badge bg-{{ 'danger' if violation.severity == 'critical' else 'warning' if violation.severity == 'high' else 'info' }}">
+                                                {{ violation.severity.title() }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-{{ 'success' if violation.status == 'resolved' else 'primary' if violation.status == 'investigating' else 'secondary' }}">
+                                                {{ violation.status.title() }}
+                                            </span>
+                                        </td>
+                                        <td>{{ violation.reporter.username }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-muted">No violations reported yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Hidden data for JavaScript -->
+<script id="violation-types-data" type="application/json">{{ report_data.violation_types|tojson }}</script>
+<script id="severity-distribution-data" type="application/json">{{ report_data.severity_distribution|tojson }}</script>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Get data from hidden script tags
+const violationTypesData = JSON.parse(document.getElementById('violation-types-data').textContent);
+const severityDistributionData = JSON.parse(document.getElementById('severity-distribution-data').textContent);
+
+// Extract labels and values
+const violationLabels = Object.keys(violationTypesData);
+const violationValues = Object.values(violationTypesData);
+const severityLabels = Object.keys(severityDistributionData);
+const severityValues = Object.values(severityDistributionData);
+
+// Violation Types Chart
+const violationTypesCtx = document.getElementById('violationTypesChart');
+if (violationTypesCtx) {
+    new Chart(violationTypesCtx, {
+        type: 'doughnut',
+        data: {
+            labels: violationLabels.map(label => label.replace('_', ' ').toUpperCase()),
+            datasets: [{
+                data: violationValues,
+                backgroundColor: ['#007bff', '#28a745', '#ffc107', '#dc3545', '#6f42c1']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+}
+
+// Severity Chart
+const severityCtx = document.getElementById('severityChart');
+if (severityCtx) {
+    new Chart(severityCtx, {
+        type: 'bar',
+        data: {
+            labels: severityLabels.map(label => label.toUpperCase()),
+            datasets: [{
+                label: 'Number of Violations',
+                data: severityValues,
+                backgroundColor: ['#28a745', '#ffc107', '#fd7e14', '#dc3545']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1
+                    }
+                }
+            }
+        }
+    });
+}
+</script>
+{% endblock %}

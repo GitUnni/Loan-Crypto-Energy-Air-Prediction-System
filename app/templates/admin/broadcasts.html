@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Broadcasts - AI Prediction System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-bullhorn me-2"></i>Broadcast Messages</h2>
+    <a href="{{ url_for('admin_broadcast') }}" class="btn btn-primary">
+        <i class="fas fa-plus me-1"></i>Send New Broadcast
+    </a>
+</div>
+
+<div id="broadcastsContainer">
+    <!-- Broadcasts will be loaded here -->
+</div>
+
+<div id="noBroadcasts" class="text-center py-5" style="display: none;">
+    <i class="fas fa-bullhorn fa-3x text-muted mb-3"></i>
+    <h4 class="text-muted">No Broadcast Messages</h4>
+    <p class="text-muted">You haven't sent any broadcast messages yet.</p>
+    <a href="{{ url_for('admin_broadcast') }}" class="btn btn-primary">
+        <i class="fas fa-plus me-1"></i>Send Your First Broadcast
+    </a>
+</div>
+
+<script>
+// Broadcast data from Flask
+const broadcastsData = {{ broadcasts|tojson if broadcasts else '[]'|safe }};
+
+function getPriorityClass(priority) {
+    return 'priority-' + priority;
+}
+
+function getPriorityBadge(priority) {
+    const badges = {
+        'urgent': '<span class="badge bg-danger ms-2">URGENT</span>',
+        'high': '<span class="badge bg-warning ms-2">HIGH</span>',
+        'low': '<span class="badge bg-secondary ms-2">LOW</span>'
+    };
+    return badges[priority] || '';
+}
+
+function formatDate(dateString) {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', { 
+        year: 'numeric', 
+        month: 'long', 
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+}
+
+function toggleBroadcast(broadcastId) {
+    if (confirm('Are you sure you want to toggle this broadcast status?')) {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = `/admin/broadcast/${broadcastId}/toggle`;
+        document.body.appendChild(form);
+        form.submit();
+    }
+}
+
+function deleteBroadcast(broadcastId) {
+    if (confirm('Are you sure you want to delete this broadcast?')) {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = `/admin/broadcast/${broadcastId}/delete`;
+        document.body.appendChild(form);
+        form.submit();
+    }
+}
+
+function renderBroadcasts() {
+    const container = document.getElementById('broadcastsContainer');
+    const noBroadcasts = document.getElementById('noBroadcasts');
+    
+    if (!broadcastsData || broadcastsData.length === 0) {
+        container.style.display = 'none';
+        noBroadcasts.style.display = 'block';
+        return;
+    }
+    
+    container.style.display = 'block';
+    noBroadcasts.style.display = 'none';
+    
+    let html = '<div class="row">';
+    
+    broadcastsData.forEach(item => {
+        const broadcast = item.broadcast;
+        const readCount = item.read_count;
+        const totalUsers = item.total_users;
+        const readPercentage = item.read_percentage;
+        
+        html += `
+            <div class="col-md-12 mb-3">
+                <div class="card ${getPriorityClass(broadcast.priority)}">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="mb-1">
+                                ${broadcast.title}
+                                ${getPriorityBadge(broadcast.priority)}
+                                ${!broadcast.is_active ? '<span class="badge bg-secondary ms-2">INACTIVE</span>' : ''}
+                            </h5>
+                            <small class="text-muted">
+                                Sent on ${formatDate(broadcast.created_at)}
+                            </small>
+                        </div>
+                        <div class="btn-group">
+                            <button type="button" 
+                                    class="btn btn-sm btn-${broadcast.is_active ? 'warning' : 'success'}"
+                                    onclick="toggleBroadcast(${broadcast.id})">
+                                <i class="fas fa-${broadcast.is_active ? 'pause' : 'play'}"></i>
+                                ${broadcast.is_active ? 'Deactivate' : 'Activate'}
+                            </button>
+                            <button type="button" 
+                                    class="btn btn-sm btn-danger"
+                                    onclick="deleteBroadcast(${broadcast.id})">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text">${broadcast.message}</p>
+                        <div class="row mt-3">
+                            <div class="col-md-6">
+                                <small class="text-muted">
+                                    <i class="fas fa-eye me-1"></i>
+                                    Read by ${readCount} of ${totalUsers} users 
+                                    (${readPercentage}%)
+                                </small>
+                            </div>
+                            <div class="col-md-6 text-end">
+                                <div class="progress" style="height: 20px;">
+                                    <div class="progress-bar" role="progressbar" 
+                                         style="width: ${readPercentage}%">
+                                        ${readPercentage}%
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+    
+    html += '</div>';
+    container.innerHTML = html;
+}
+
+// Render broadcasts when page loads
+document.addEventListener('DOMContentLoaded', renderBroadcasts);
+</script>
+{% endblock %}

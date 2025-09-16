@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block title %}Messages - AI Prediction System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-bullhorn me-2"></i>System Messages</h2>
+</div>
+
+<div id="broadcastsContainer">
+    <!-- Broadcasts will be loaded here -->
+</div>
+
+<div id="noBroadcasts" class="text-center py-5" style="display: none;">
+    <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+    <h4 class="text-muted">No Messages</h4>
+    <p class="text-muted">You don't have any system messages at the moment.</p>
+</div>
+
+<script>
+// Broadcast data from Flask
+const broadcastsData = {{ broadcasts|tojson if broadcasts else '[]'|safe }};
+
+function getPriorityClass(priority) {
+    return 'priority-' + priority;
+}
+
+function getPriorityBadge(priority) {
+    const badges = {
+        'urgent': '<span class="badge bg-danger ms-2">URGENT</span>',
+        'high': '<span class="badge bg-warning ms-2">HIGH PRIORITY</span>'
+    };
+    return badges[priority] || '';
+}
+
+function formatDate(dateString) {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', { 
+        year: 'numeric', 
+        month: 'long', 
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+}
+
+function markAsRead(broadcastId) {
+    fetch(`/broadcast/${broadcastId}/read`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'success') {
+            // Update the UI
+            const card = document.querySelector(`[data-broadcast-id="${broadcastId}"]`);
+            const newBadge = card.querySelector('.badge.bg-primary');
+            const markReadBtn = card.querySelector('.mark-read-btn');
+            const cardHeader = card.querySelector('.card-header > div:last-child');
+            
+            if (newBadge) newBadge.remove();
+            if (markReadBtn) {
+                cardHeader.innerHTML = '<small class="text-success"><i class="fas fa-check-circle me-1"></i>Read</small>';
+            }
+            card.classList.remove('border-primary');
+            
+            // Update unread count
+            if (typeof updateUnreadCount === 'function') {
+                updateUnreadCount();
+            }
+        }
+    })
+    .catch(error => {
+        console.error('Error marking message as read:', error);
+    });
+}
+
+function renderBroadcasts() {
+    const container = document.getElementById('broadcastsContainer');
+    const noBroadcasts = document.getElementById('noBroadcasts');
+    
+    if (!broadcastsData || broadcastsData.length === 0) {
+        container.style.display = 'none';
+        noBroadcasts.style.display = 'block';
+        return;
+    }
+    
+    container.style.display = 'block';
+    noBroadcasts.style.display = 'none';
+    
+    let html = '<div class="row">';
+    
+    broadcastsData.forEach(item => {
+        const broadcast = item.broadcast;
+        const isRead = item.is_read;
+        
+        html += `
+            <div class="col-md-12 mb-3">
+                <div class="card ${getPriorityClass(broadcast.priority)} ${!isRead ? 'border-primary' : ''}" 
+                     data-broadcast-id="${broadcast.id}">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="mb-1">
+                                ${!isRead ? '<span class="badge bg-primary me-2">NEW</span>' : ''}
+                                ${broadcast.title}
+                                ${getPriorityBadge(broadcast.priority)}
+                            </h5>
+                            <small class="text-muted">
+                                <i class="fas fa-calendar me-1"></i>
+                                ${formatDate(broadcast.created_at)}
+                            </small>
+                        </div>
+                        ${!isRead ? 
+                            `<button class="btn btn-sm btn-outline-primary mark-read-btn" 
+                                     onclick="markAsRead(${broadcast.id})">
+                                <i class="fas fa-check me-1"></i>Mark as Read
+                             </button>` :
+                            `<small class="text-success">
+                                <i class="fas fa-check-circle me-1"></i>Read
+                             </small>`
+                        }
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text">${broadcast.message.replace(/\n/g, '<br>')}</p>
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+    
+    html += '</div>';
+    container.innerHTML = html;
+    
+    // Setup auto-read functionality
+    setupAutoRead();
+}
+
+// Auto-mark as read when user scrolls to message
+function setupAutoRead() {
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                const card = entry.target;
+                const broadcastId = card.dataset.broadcastId;
+                const isUnread = card.querySelector('.badge.bg-primary');
+                
+                if (isUnread) {
+                    // Auto-mark as read after 3 seconds of viewing
+                    setTimeout(() => {
+                        if (card.querySelector('.badge.bg-primary')) {
+                            markAsRead(broadcastId);
+                        }
+                    }, 3000);
+                }
+            }
+        });
+    }, { threshold: 0.5 });
+    
+    document.querySelectorAll('[data-broadcast-id]').forEach(card => {
+        observer.observe(card);
+    });
+}
+
+// Render broadcasts when page loads
+document.addEventListener('DOMContentLoaded', renderBroadcasts);
+</script>
+{% endblock %}

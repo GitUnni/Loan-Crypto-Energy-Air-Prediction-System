@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}Report Environmental Violation{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-exclamation-triangle me-2"></i>Report Environmental Violation</h3>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-4">Help us protect the environment by reporting violations in your area.</p>
+                    
+                    <form method="POST">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="violation_type" class="form-label">Violation Type <span class="text-danger">*</span></label>
+                                    <select class="form-select" name="violation_type" required>
+                                        <option value="">Select violation type</option>
+                                        <option value="air_quality">Air Quality</option>
+                                        <option value="noise">Noise Pollution</option>
+                                        <option value="water">Water Pollution</option>
+                                        <option value="waste">Waste Management</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="severity" class="form-label">Severity <span class="text-danger">*</span></label>
+                                    <select class="form-select" name="severity" required>
+                                        <option value="">Select severity</option>
+                                        <option value="low">Low</option>
+                                        <option value="medium">Medium</option>
+                                        <option value="high">High</option>
+                                        <option value="critical">Critical</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="location" class="form-label">Location <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="location" placeholder="Enter location details" required>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="latitude" class="form-label">Latitude (optional)</label>
+                                    <input type="number" step="any" class="form-control" name="latitude" placeholder="e.g., 12.9716">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="longitude" class="form-label">Longitude (optional)</label>
+                                    <input type="number" step="any" class="form-control" name="longitude" placeholder="e.g., 77.5946">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="description" class="form-label">Description <span class="text-danger">*</span></label>
+                            <textarea class="form-control" name="description" rows="4" 
+                                      placeholder="Describe the environmental violation in detail..." required></textarea>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="evidence_data" class="form-label">Evidence/Additional Data</label>
+                            <textarea class="form-control" name="evidence_data" rows="3" 
+                                      placeholder="Any measurements, observations, or additional information"></textarea>
+                        </div>
+                        
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{{ url_for('environmental_reports') }}" class="btn btn-secondary me-md-2">Cancel</a>
+                            <button type="submit" class="btn btn-danger">
+                                <i class="fas fa-exclamation-triangle me-2"></i>Report Violation
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

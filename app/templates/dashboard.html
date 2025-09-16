@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - AI Prediction System{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Welcome, {{ current_user.username }}</h1>
+</div>
+
+{% if current_user.role == 'admin' %}
+
+<!-- Admin Controls -->
+<div class="alert alert-warning mt-4">
+    <h4 class="alert-heading">Admin Panel</h4>
+    <p>This section is only visible to administrators.</p>
+    <hr>
+
+    <div class="d-flex flex-wrap gap-2">
+        <!-- Delete ALL predictions (existing) -->
+        <form action="{{ url_for('delete_all_predictions') }}" method="POST"
+              onsubmit="return confirm('Are you sure you want to delete ALL prediction data? This action cannot be undone.')">
+            <button type="submit" class="btn btn-danger">
+                <i class="fas fa-trash-alt"></i> Delete All Predictions
+            </button>
+        </form>
+
+        <!-- Delete only CRYPTO predictions -->
+        <form action="{{ url_for('delete_crypto_predictions') }}" method="POST"
+              onsubmit="return confirm('Delete ALL crypto predictions? This cannot be undone.')">
+            <button type="submit" class="btn btn-outline-danger">
+                <i class="fab fa-bitcoin"></i> Delete All Crypto Predictions
+            </button>
+        </form>
+
+        <!-- Delete only LOAN predictions -->
+        <form action="{{ url_for('delete_loan_predictions') }}" method="POST"
+              onsubmit="return confirm('Delete ALL loan predictions? This cannot be undone.')">
+            <button type="submit" class="btn btn-outline-danger">
+                <i class="fas fa-landmark"></i> Delete All Loan Predictions
+            </button>
+        </form>
+
+        <!-- Delete only Energy predictions -->
+        <form method="POST" action="{{ url_for('delete_energy_predictions') }}" >
+            <button type="submit" class="btn btn-outline-danger" onclick="return confirm('Are you sure you want to delete all energy predictions?')">
+                <i class="fas fa-bolt me-2"></i> Delete All Energy Predictions
+            </button>
+        </form>
+
+        <!-- Delete only Air-Quality data -->
+        <form method="POST" action="{{ url_for('delete_air_quality_predictions') }}" >
+            <button type="submit" class="btn btn-outline-danger" onclick="return confirm('Are you sure you want to delete all Air Quality Data?')">
+                <i class="fas fa-bolt me-2"></i> Delete All Air-Quality Data
+            </button>
+        </form>
+
+        <!-- Manage Users-->
+        <a href="{{ url_for('manage_users') }}" class="btn btn-outline-primary">
+            <i class="fas fa-users-cog"></i> Manage Users
+        </a>
+        
+    </div>
+</div>
+
+{% else %}
+
+
+<!-- Prediction Cards -->
+<div class="row mb-5">
+    <h3 class="mb-4">Select an option</h3>
+
+    {% if current_user.role in ['user', 'financial'] %}
+    <!-- Loan Card -->
+    <div class="col-md-6 col-lg-3 mb-4">
+        <div class="card prediction-card h-100 bg-primary text-white">
+            <div class="card-body text-center">
+                <div class="card-icon"><i class="fas fa-landmark"></i></div>
+                <h5 class="card-title">Loan Default Prediction</h5>
+                <p class="card-text">Assess borrower risk with our AI model</p>
+                <a href="{{ url_for('predict_loan') }}" class="btn btn-dark mt-2">Start Prediction</a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if current_user.role in ['user', 'financial', 'admin'] %}
+    <!-- Crypto Card -->
+    <div class="col-md-6 col-lg-3 mb-4">
+        <div class="card prediction-card h-100 bg-success text-white">
+            <div class="card-body text-center">
+                <div class="card-icon"><i class="fab fa-bitcoin"></i></div>
+                <h5 class="card-title">Crypto Prediction</h5>
+                <p class="card-text">Forecast crypto prices with advanced models</p>
+                <a href="{{ url_for('predict_crypto') }}" class="btn btn-dark mt-2">Start Prediction</a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if current_user.role in ['user', 'energy', 'admin'] %}
+    <!-- Energy Card -->
+    <div class="col-md-6 col-lg-3 mb-4">
+        <div class="card prediction-card h-100 bg-warning text-dark">
+            <div class="card-body text-center">
+                <div class="card-icon"><i class="fas fa-bolt"></i></div>
+                <h5 class="card-title">Energy Consumption</h5>
+                <p class="card-text">Predict energy usage for better planning</p>
+                <a href="{{ url_for('predict_energy') }}" class="btn btn-dark mt-2">Start Prediction</a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if current_user.role in ['user', 'environmental', 'admin'] %}
+    <!-- Air Quality Card -->
+    <div class="col-md-6 col-lg-3 mb-4">
+        <div class="card prediction-card h-100 bg-info text-dark">
+            <div class="card-body text-center">
+                <div class="card-icon"><i class="fas fa-wind"></i></div>
+                <h5 class="card-title">Air Quality Monitoring</h5>
+                <p class="card-text">Monitor and predict air quality metrics</p>
+                <a href="{{ url_for('predict_air_quality') }}" class="btn btn-dark mt-2">Start Monitoring</a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Reports Card -->
+    <div class="col-md-6 col-lg-3 mb-4">
+        <div class="card prediction-card h-100 bg-secondary text-white">
+            <div class="card-body text-center">
+                <div class="card-icon"><i class="fas fa-file-alt"></i></div>
+                <h5 class="card-title">Reports</h5>
+                <p class="card-text">Access prediction summary reports</p>
+                <a href="{{ url_for('reports') }}" class="btn btn-dark mt-2">View Reports</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Cryptocurrency Price Prediction{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <h1 class="mb-4 text-center">Cryptocurrency Price Prediction</h1>
+
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="row mb-4">
+        <div class="col-md-6 offset-md-3">
+            <div class="card prediction-card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">Predict Cryptocurrency Prices</h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('predict_crypto') }}">
+                        <!-- Cryptocurrency Selection -->
+                        <div class="mb-3">
+                            <label for="crypto_symbol" class="form-label">Select Cryptocurrency</label>
+                            <select class="form-select" id="crypto_symbol" name="crypto_symbol" required>
+                                {% for crypto in crypto_list %}
+                                    <option value="{{ crypto.symbol }}">{{ crypto.name }} ({{ crypto.symbol }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Prediction Type Selection -->
+                        <div class="mb-3">
+                            <label class="form-label">Prediction Type</label>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="prediction_type" id="specific_date_radio" value="specific_date" checked>
+                                <label class="form-check-label" for="specific_date_radio">
+                                    Predict for a specific date
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="prediction_type" id="next_days_radio" value="next_days">
+                                <label class="form-check-label" for="next_days_radio">
+                                    Predict for the next X days
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Specific Date Input -->
+                        <div class="form-section" id="specific_date_section">
+                            <div class="mb-3">
+                                <label for="target_date" class="form-label">Target Date</label>
+                                <input type="date" class="form-control" id="target_date" name="target_date" required>
+                            </div>
+                        </div>
+
+                        <!-- Next X Days Input -->
+                        <div class="form-section" id="next_days_section" style="display: none;">
+                            <div class="mb-3">
+                                <label for="days_ahead" class="form-label">Number of Days Ahead</label>
+                                <input type="number" class="form-control" id="days_ahead" name="days_ahead" min="1" max="365" value="30">
+                                <div class="form-text">Predict prices for the next 1–365 days</div>
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">Generate Prediction</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col text-center">
+            <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary">Back to Dashboard</a>
+        </div>
+    </div>
+</div>
+
+<script>
+    function updateFormSections() {
+        const specificSection = document.getElementById('specific_date_section');
+        const nextDaysSection = document.getElementById('next_days_section');
+        const specificRadio = document.getElementById('specific_date_radio');
+        const targetDate = document.getElementById('target_date');
+        const daysAhead = document.getElementById('days_ahead');
+
+        if (specificRadio.checked) {
+            specificSection.style.display = 'block';
+            nextDaysSection.style.display = 'none';
+            targetDate.setAttribute('required', '');
+            daysAhead.removeAttribute('required');
+        } else {
+            specificSection.style.display = 'none';
+            nextDaysSection.style.display = 'block';
+            daysAhead.setAttribute('required', '');
+            targetDate.removeAttribute('required');
+        }
+    }
+
+    // Attach listeners
+    document.addEventListener('DOMContentLoaded', function () {
+        updateFormSections();
+
+        document.getElementById('specific_date_radio').addEventListener('change', updateFormSections);
+        document.getElementById('next_days_radio').addEventListener('change', updateFormSections);
+
+        // Set minimum target date to tomorrow
+        const targetDate = document.getElementById('target_date');
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        targetDate.min = tomorrow.toISOString().split('T')[0];
+    });
+</script>
+{% endblock %}
